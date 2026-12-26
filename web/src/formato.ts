@@ -13,6 +13,13 @@ export function data(iso: string, lingua = 'en'): string {
   }).format(d)
 }
 
+/** "Italy" da "IT": il paese dell'ente, scritto per esteso nella lingua del dossier. */
+export function conPaese(ente: { nome: string; paese?: string } | undefined, lingua: string): string {
+  if (!ente) return ''
+  if (!ente.paese) return ente.nome
+  return `${ente.nome}, ${new Intl.DisplayNames(locale(lingua), { type: 'region' }).of(ente.paese) ?? ente.paese}`
+}
+
 export const numero = (n: number, lingua = 'en') =>
   new Intl.NumberFormat(locale(lingua)).format(n)
 

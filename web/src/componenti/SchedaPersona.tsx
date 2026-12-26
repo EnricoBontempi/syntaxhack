@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
-import { data } from '../formato'
+import { conPaese, data } from '../formato'
 import type { Testi } from '../testi'
 import { FONTI, type Dubbio, type Prova, type Scheda, type Voce } from '../tipi'
 import { apribile } from './PannelloProva'
@@ -13,12 +13,14 @@ type Cita = (ids: string[]) => ReactNode
 /** Una persona, nell'ordine del contratto (sezione 5). */
 export function SchedaPersona({ p, t }: { p: Scheda; t: Testi }) {
   const cita: Cita = (ids) => <Richiami ids={ids} prove={p.prove} persona={p.nome} t={t} />
+  const incerti = [p.identita, ...p.requisiti.map((r) => r.scettico)]
+    .filter((x) => x?.valore === 'non_posso_stabilirlo').length
   return (
     <article id={p.id} aria-labelledby={`${p.id}-nome`} className="scheda-persona mt-20 scroll-mt-20 border-t-2 border-inchiostro pt-5 lg:scroll-mt-6">
       <p className="text-tenue">{t.posto} {p.posto}{p.pari && `, ${t.pari}`}</p>
       <h2 id={`${p.id}-nome`} className="titolo-1 mt-0.5" tabIndex={-1}>{p.nome}</h2>
       <p className="mt-2 text-tenue">
-        {p.enti[0]?.nome}
+        {conPaese(p.enti[0], t.lingua)}
         {p.orcid && (
           <>
             {p.enti[0] && ' · '}
@@ -43,7 +45,7 @@ export function SchedaPersona({ p, t }: { p: Scheda; t: Testi }) {
         )}
         <Requisiti p={p} t={t} cita={cita} />
         <Sezione titolo={t.dubbi}>
-          {p.dubbi.length ? p.dubbi.map((d, n) => <UnDubbio key={n} d={d} t={t} cita={cita} />) : <p>{t.nessun_dubbio}</p>}
+          {p.dubbi.length ? p.dubbi.map((d, n) => <UnDubbio key={n} d={d} t={t} cita={cita} />) : <p>{t.nessun_dubbio}{incerti > 0 && ` ${t.da_stabilire(incerti)}`}</p>}
           <NuoveProve p={p} t={t} />
         </Sezione>
         <Sezione titolo={t.unione}>
@@ -65,7 +67,7 @@ export function SchedaPersona({ p, t }: { p: Scheda; t: Testi }) {
         </Sezione>
         {p.da_citare && (
           <Sezione titolo={t.citare}>
-            <p><cite className="font-semibold">{p.da_citare.titolo}</cite>, {data(p.da_citare.data, t.codice)} {cita(p.da_citare.prove)}</p>
+            <p><cite className="font-semibold">{p.da_citare.titolo}</cite>, {data(p.da_citare.data, t.lingua)} {cita(p.da_citare.prove)}</p>
             <p className="mt-1">{p.da_citare.testo}</p>
             <Copia riga={`“${p.da_citare.titolo}” (${p.da_citare.data.slice(0, 4)}), ${p.da_citare.url}`} t={t} />
           </Sezione>
@@ -221,8 +223,8 @@ function ElencoProve({ prove, t }: { prove: Prova[]; t: Testi }) {
           return (
             <li key={e} className="intero">
               <p>
-                <strong className="text-accento">[{e}]</strong> {x.titolo}, {data(x.data_fonte, t.codice)}.{' '}
-                <span className="text-tenue">{t.letta} {data(x.data_lettura, t.codice)}.</span>
+                <strong className="text-accento">[{e}]</strong> {x.titolo}, {data(x.data_fonte, t.lingua)}.{' '}
+                <span className="text-tenue">{t.letta} {data(x.data_lettura, t.lingua)}.</span>
               </p>
               {[...new Set(sue.map((p) => p.estratto))].map((testo) => (
                 <blockquote key={testo} lang="" className="mt-1 border-l-2 border-filo pl-3 italic [overflow-wrap:anywhere]">“{testo}”</blockquote>

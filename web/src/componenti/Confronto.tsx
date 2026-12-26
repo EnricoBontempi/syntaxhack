@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { conPaese } from '../formato'
 import type { Testi } from '../testi'
 import type { Dossier, Scheda, TipoRequisito } from '../tipi'
 import { Richiami } from './Richiami'
@@ -52,6 +53,7 @@ function Riga({ p, colonne, t }: { p: Scheda; colonne: string[]; t: Testi }) {
           {t.posto} {p.posto}{p.pari && `, ${t.pari}`}
         </span>
         <a href={`#${p.id}`} className="underline decoration-filo decoration-1 underline-offset-4 hover:decoration-accento">{p.nome}</a>
+        {p.enti[0] && <span className="piccolo mt-0.5 block font-normal text-tenue">{conPaese(p.enti[0], t.lingua)}</span>}
         {p.unione.esito === 'probabile' && (
           <span className="piccolo mt-0.5 block text-avviso"><Segno forma="errore">{t.probabile}</Segno></span>
         )}

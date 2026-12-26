@@ -195,7 +195,7 @@ export interface Scheda {
   posto: number
   pari: boolean
   orcid: string
-  enti: { id: string; nome: string; dal: string; al: string }[]
+  enti: { id: string; nome: string; paese?: string; dal: string; al: string }[]
   ruolo: Voce | null
   fase: Voce | null
   perche_lei: Voce[]

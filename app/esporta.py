@@ -12,6 +12,7 @@ TESTI: dict[str, dict[str, str]] = {
         "perche": "Perché lei", "requisito": "Requisito", "tipo": "Tipo", "esito": "Esito",
         "paper": "Paper", "tesi": "Tesi", "scettico": "Scettico", "ingresso": "Ingresso",
         "dubbi": "Dubbi dello scettico", "nessun_dubbio": "Nessuna obiezione.",
+        "da_stabilire": "Punti che non si sono potuti stabilire",
         "unione": "Unione dei profili", "mobilita": "Indizi di mobilità",
         "citare": "Lavoro da citare", "prove": "Prove", "letta": "letta il",
         "nessuno": "Nessuna persona in questo dossier.", "risposta": "Risposta",
@@ -30,6 +31,7 @@ TESTI: dict[str, dict[str, str]] = {
         "perche": "Why them", "requisito": "Requirement", "tipo": "Type", "esito": "Outcome",
         "paper": "Papers", "tesi": "Theses", "scettico": "Skeptic", "ingresso": "Entry",
         "dubbi": "Skeptic's doubts", "nessun_dubbio": "No objections.",
+        "da_stabilire": "Points that could not be established",
         "unione": "Profile match", "mobilita": "Mobility signals",
         "citare": "Work to mention", "prove": "Evidence", "letta": "read on",
         "nessuno": "Nobody is in this dossier.", "risposta": "Answer",
@@ -116,8 +118,13 @@ def _scheda(p: dict[str, Any], t: dict[str, str]) -> list[str]:
             _cella(r["testo"]), t[r["tipo"]], f"{_esito(r, t)} {rif(r['prove'])}".strip(),
             t[r["fonti"]["paper"]], t[r["fonti"]["tesi"]], parere,
         ]) + " |")
+    incerti = sum(
+        x is not None and x["valore"] == "non_posso_stabilirlo"
+        for x in [p["identita"], *(r["scettico"] for r in p["requisiti"])]
+    )
     righe += ["", f"**{t['ingresso']}:** {p['ingresso']}", "", f"**{t['dubbi']}:**"
-              + ("" if p["dubbi"] else f" {t['nessun_dubbio']}"), ""]
+              + ("" if p["dubbi"] else f" {t['nessun_dubbio']}")
+              + (f" {t['da_stabilire']}: {incerti}." if incerti and not p["dubbi"] else ""), ""]
     for x in p["dubbi"]:
         risposta = x["risposta"]["testo"] if x["risposta"] else x["senza_risposta"]
         su = x["requisito"] or t.get(x["oggetto"], x["oggetto"])
