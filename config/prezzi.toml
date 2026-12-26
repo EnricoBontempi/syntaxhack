@@ -1,0 +1,23 @@
+# Dollari per milione di token. Letti il 26 dicembre 2026 da
+# https://platform.claude.com/docs/en/about-claude/pricing
+[modelli."claude-sonnet-5-6"]
+ingresso = 2.0
+uscita = 10.0
+cache_scritta = 2.5
+cache_letta = 0.10
+
+[modelli."claude-haiku-5-5"]
+ingresso = 0.10
+uscita = 0.50
+cache_scritta = 0.125
+cache_letta = 0.01
+# Oltre 100.000 token di prompt costa 5 volte tanto: il client rifiuta prima.
+massimo_ingresso = 90000
+
+[fonti]
+openalex_ricerca = 0.001
+openalex_elenco = 0.0001
+openalex_testo = 0.01
+hal = 0.0
+theses_fr = 0.0
+arxiv = 0.0

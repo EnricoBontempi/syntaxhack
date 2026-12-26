@@ -1,0 +1,43 @@
+# Modello, impegno e uscita massima (ragionamento compreso) di ogni agente.
+[requisiti]
+modello = "claude-sonnet-5-6"
+effort = "medium"
+max_tokens = 8000
+
+[fonte_paper]
+modello = "claude-haiku-5-5"
+effort = "low"
+max_tokens = 4000
+
+[fonte_tesi]
+modello = "claude-haiku-5-5"
+effort = "low"
+max_tokens = 4000
+
+[scrematura]
+modello = "claude-haiku-5-5"
+effort = "medium"
+max_tokens = 6000
+
+[competenza]
+modello = "claude-sonnet-5-6"
+effort = "medium"
+max_tokens = 8000
+max_tokens_dopo = 4000
+
+[percorso]
+modello = "claude-sonnet-5-6"
+effort = "low"
+max_tokens = 4000
+max_tokens_dopo = 3000
+
+[scettico]
+modello = "claude-sonnet-5-6"
+effort = "medium"
+max_tokens = 8000
+max_tokens_dopo = 4000
+
+[redazione]
+modello = "claude-sonnet-5-6"
+effort = "low"
+max_tokens = 3000

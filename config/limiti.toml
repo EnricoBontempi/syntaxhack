@@ -1,0 +1,38 @@
+# Tetti di spesa in dollari (contratto, sezione 7) e quote messe da parte.
+[giorno]
+usd = 36.0
+fuso = "Europe/Rome"
+
+[persona]
+usd = 0.45
+
+[ricerca.completa]
+usd = 12.0
+redazione = 1.0
+per_gruppo = 10
+gruppi = 2
+
+[ricerca.demo]
+usd = 5.0
+redazione = 0.5
+per_gruppo = 5
+gruppi = 1
+
+[agenti]
+requisiti = 0.20
+fonte_paper = 1.00
+fonte_tesi = 0.50
+scrematura = 0.30
+competenza = 3.40
+percorso = 1.80
+scettico = 3.80
+redazione = 1.00
+
+# La ricerca iniziale non può toccare la quota tenuta per le richieste dello scettico.
+[quota_iniziale]
+fonte_paper = 0.35
+fonte_tesi = 0.20
+
+[valide]
+minimo_per_fermarsi = 5
+massimo_nel_dossier = 10
