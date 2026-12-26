@@ -382,3 +382,19 @@ def test_un_profilo_che_mescola_persone_si_segnala(dubbi, avvisa):
     p = Persona(ricerca_id="r", id="p", nome="Wei Finto", firme={"a": 0, "b": 0},
                 lavori_dubbi=["x", "y"][:dubbi])
     assert any("several people" in n for n in _unione([], p, {}, "en")["note"]) is avvisa
+
+
+@pytest.mark.regola("R10")
+@pytest.mark.parametrize(("fonte", "tipo", "atteso"), [
+    ({"display_name": "Archivio Finto", "type": "repository",
+      "host_organization": "https://openalex.org/I9"}, "dissertation", ["I9"]),
+    ({"display_name": "Zenodo (Finto)", "type": "repository",
+      "host_organization": "https://openalex.org/I9"}, "dissertation", []),
+    ({"display_name": "Archivio Finto", "type": "repository",
+      "host_organization": "https://openalex.org/I9"}, "article", []),
+])
+def test_l_ente_della_tesi_viene_dal_suo_archivio(fonte, tipo, atteso):
+    w = {"id": "https://openalex.org/W1", "display_name": "T", "publication_date": "2025-01-01",
+         "type": tipo, "primary_location": {"source": fonte},
+         "authorships": [{"raw_author_name": "Ada Prova"}]}
+    assert [e.id for e in leggi_lavoro(w, "r", "x").autori[0].enti] == atteso

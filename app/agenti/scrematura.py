@@ -1,4 +1,4 @@
-"""Da 60 profili letti a una lista di 20. Chi resta fuori ha un motivo scritto (R12)."""
+"""Da 120 profili letti a una lista di 20. Chi resta fuori ha un motivo scritto (R12)."""
 
 import asyncio
 from typing import Any, Literal
@@ -128,6 +128,14 @@ async def crea_lista(s: Strumenti, ricerca_id: str) -> list[str]:
             for g in letti[p.id].requisiti
         )
 
+    def _lavori_diretti(p: Persona) -> int:
+        buoni = {
+            sigle_r.a_id[g.requisito] for g in letti[p.id].requisiti if g.pertinenza == "diretta"
+        }
+        return len({
+            e.lavoro_id for e in prove[p.id] if e.requisito_id in buoni and diretta(e.posizione)
+        })
+
     pesi = pesi_dei_requisiti(
         calcola_tocchi(await s.db.leggi(Lavoro, ricerca_id), requisiti), {r.id for r in requisiti}
     )
@@ -140,19 +148,19 @@ async def crea_lista(s: Strumenti, ricerca_id: str) -> list[str]:
         return {"diretta": 1.0, "vicina": 0.4}[g.pertinenza] * (1.0 if principale else 0.4)
 
     def chiave(p: Persona) -> tuple[Any, ...]:
-        """Al centro del ruolo, prove più forti (contano di più i requisiti rari e le firme
-        principali), più requisiti toccati, più lavoro recente in prima
-        persona. Chi non è stato letto viene dopo, con l'ordine della prima selezione."""
+        """Al centro del ruolo, più requisiti dimostrati di persona, più lavori che li dimostrano
+        (un lavoro solo dice poco), prove più forti, più lavoro recente in prima persona.
+        Chi non è stato letto viene dopo, con l'ordine della prima selezione."""
         if p.id not in letti:
-            return (1, 0, 0, 0, p.ordine or 0)
+            return (1, 0, 0, 0, 0, 0, p.ordine or 0)
         x = letti[p.id]
         coperti = sum(g.pertinenza != "no" for g in x.requisiti)
         forza = sum(pesi[sigle_r.a_id[g.requisito]] * _forza(p, g) for g in x.requisiti)
         primi = sum(
             posizione_di(p, lavori[i]) == "primo" and recente(lavori[i].data) for i in p.firme
         )
-        return (0 if x.al_centro and coperti else 2, -round(forza, 3), -coperti, -min(primi, 5),
-                p.ordine or 0)
+        return (0 if x.al_centro and coperti else 2, -dirette(p), -min(_lavori_diretti(p), 6),
+                -round(forza, 3), -coperti, -min(primi, 5), p.ordine or 0)
 
     in_fila = sorted(persone, key=chiave)
     lista: list[str] = []

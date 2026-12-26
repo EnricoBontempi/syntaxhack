@@ -48,6 +48,14 @@ def _orcid(url: str | None) -> str:
     return _corto(url).upper()
 
 
+_COMUNI = re.compile(
+    r"\b(?:zenodo|hal|archives? ouvertes?|arxiv|figshare|osti|datacite|dryad|pubmed|europe pmc|"
+    r"research square|ssrn|theses\.fr|dart-europe|ethos|openaire|repec|semantic scholar|"
+    r"white rose|california digital|texas digital|en xarxa|hispana|irdb|grey literature|"
+    r"student papers)\b", re.I
+)
+
+
 def _nomi(firme: list[dict[str, Any]]) -> list[str]:
     """Alcuni editori ripetono il cognome in coda a tutti: "Ada B. Prova Prova". Un caso solo
     nel lavoro è invece un doppio cognome vero, e resta."""
@@ -60,6 +68,17 @@ def _nomi(firme: list[dict[str, Any]]) -> list[str]:
         " ".join(p[:-1] if doppio and sum(doppi) > 1 else p)
         for p, doppio in zip(scritti, doppi, strict=True)
     ]
+
+
+def _ente_della_tesi(w: dict[str, Any]) -> list[Ente]:
+    """Molte tesi non indicano l'ente, ma stanno nell'archivio dell'università che le ha date.
+    Gli archivi comuni a tutti non dicono nulla su chi ci deposita."""
+    for luogo in [w.get("primary_location") or {}, *(w.get("locations") or [])]:
+        fonte = luogo.get("source") or {}
+        ente, nome = _corto(fonte.get("host_organization")), fonte.get("display_name") or ""
+        if fonte.get("type") == "repository" and ente.startswith("I") and not _COMUNI.search(nome):
+            return [Ente(id=ente, nome=fonte.get("host_organization_name") or "")]
+    return []
 
 
 def leggi_lavoro(w: dict[str, Any], ricerca_id: str, letta: str) -> Lavoro | None:
@@ -76,12 +95,14 @@ def leggi_lavoro(w: dict[str, Any], ricerca_id: str, letta: str) -> Lavoro | Non
         if trovato := _ARXIV.search((l_.get("landing_page_url") or "").lower()):
             arxiv = trovato.group(1) or trovato.group(2)
             break
+    tesi = w.get("type") == "dissertation"
+    ospite = _ente_della_tesi(w) if tesi else []
     # Alcuni editori segnano quasi tutti come corrispondenti: lì il segno non distingue nessuno.
     corrispondenti = sum(bool(a.get("is_corresponding")) for a in firme) <= 2
     return Lavoro(
         ricerca_id=ricerca_id,
         id=_corto(w["id"]),
-        fonte="tesi" if w.get("type") == "dissertation" else "paper",
+        fonte="tesi" if tesi else "paper",
         tipo=w.get("type") or "",
         titolo=titolo,
         data=data,
@@ -104,10 +125,10 @@ def leggi_lavoro(w: dict[str, Any], ricerca_id: str, letta: str) -> Lavoro | Non
                     Ente(id=_corto(e.get("id")), nome=e.get("display_name") or "",
                          paese=e.get("country_code") or "")
                     for e in a.get("institutions") or []
-                ],
+                ] or (ospite if n == 0 else []),
                 affiliazioni=[pulisci(s) for s in a.get("raw_affiliation_strings") or [] if s],
             )
-            for a, nome in zip(firme[:60], _nomi(firme), strict=False)
+            for n, (a, nome) in enumerate(zip(firme[:60], _nomi(firme), strict=False))
         ],
         finanziamenti=[
             Finanziamento(
