@@ -87,10 +87,10 @@ FRASI: dict[str, dict[str, str]] = {
         "en": "All demonstrated outcomes rest on a single work.",
     },
     "profili_dubbi": {
-        "it": "{n} altri profili con un nome compatibile non sono stati uniti: "
-        "gli indizi non bastano. {note}",
-        "en": "{n} other profiles with a compatible name were not merged: "
-        "the clues are not enough. {note}",
+        "it": "Altri profili con un nome compatibile, non uniti: {n}. "
+        "Gli indizi non bastano. {note}",
+        "en": "Other profiles with a compatible name, not merged: {n}. "
+        "The clues are not enough. {note}",
     },
     "orcid_diversi": {"it": "ORCID diversi.", "en": "Different ORCIDs."},
     "solo_tema_e_anni": {
@@ -104,10 +104,10 @@ FRASI: dict[str, dict[str, str]] = {
     },
     "gruppo_discorde": {"it": "Indizi discordi.", "en": "Conflicting clues."},
     "lavori_dubbi": {
-        "it": "{n} lavori attribuiti dallo stesso archivio non sono collegati agli altri "
-        "e non sono stati usati come prova.",
-        "en": "{n} works attributed by the same index are not connected to the others "
-        "and were not used as evidence.",
+        "it": "Lavori attribuiti dallo stesso archivio ma scollegati dagli altri: {n}. "
+        "Non sono stati usati come prova.",
+        "en": "Works attributed by the same index but not connected to the others: {n}. "
+        "They were not used as evidence.",
     },
     # Mobilità
     "tesi_in_corso": {
