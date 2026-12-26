@@ -205,7 +205,7 @@ class ClienteFonti:
                     try:
                         return r.json()
                     except ValueError:
-                        motivo = "risposta illeggibile"
+                        motivo, ignoto = "risposta illeggibile", True
                 else:
                     motivo = f"HTTP {r.status_code}"
                     ignoto = ignoto or r.status_code >= 500

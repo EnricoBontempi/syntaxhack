@@ -20,6 +20,9 @@ _ESPRESSIONI: dict[Tema, list[str]] = {
         # "Under 35" chiude la frase o precede le persone; "over 40 test cases" è un conteggio.
         r"\b(?:under|over)[\s-](?:2[5-9]|[3-6]\d)s?\b(?=\s*(?:$|[.,;:!)]|only\b|solo\b|prefer|"
         r"candidat|applicant))",
+        r"\b(?:candidat\w*|ricercator\w+|ingegner\w+|person\w*|people|someone|anyone|qualcuno|"
+        r"engineers?|researchers?|scientists?|applicants?|laureat\w+)\b[^.]{0,30}"
+        r"\b(?:under|over)[\s-](?:2[5-9]|[3-6]\d)\b",
         r"\b\d{2}\s*(?:years?\s+old|years?\s+of\s+age|anni\s+di\s+et[àa])\b",
         r"\b(?:candidat\w+|person\w*|ricercator\w+|ingegner\w+|engineer|researcher)\s+"
         r"(?:giovan\w+|young)\b",
@@ -37,6 +40,8 @@ _ESPRESSIONI: dict[Tema, list[str]] = {
         r"\b(?:no|without|senza|nessuna?)\s+(?:\w+\s+)?(?:disabilit\w+|disabilities|malatti\w+|"
         r"patologi\w+|illness\w*|medical conditions?|handicap)\b",
         r"\b(?:candidat\w*|persons?|people|applicants?|workers?)\b[^.]{0,30}\bdisabled\b",
+        r"^\W*disabled\b(?! (?:wall|by default))",
+        r"\bfor (?:the )?disabled(?!\s+\w+\s+(?:function|model))\b",
         r"\b(?:non-disabled|disabled (?:candidat\w*|persons?|people|applicants?|workers?))\b",
         r"\b(?:disabile|disabili|pregnan\w+|incinta|gravidanza)\b",
     ],

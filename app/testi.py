@@ -87,10 +87,12 @@ def copri_nome(testo: str, nome: str) -> str:
         rf"\b(?:{alternative})\b(?:[\s,-]+(?:[A-Z]\.\s?)*(?:{alternative})\b)+", re.IGNORECASE
     )
 
+    ha_un_nome = any(normalizza(p) not in PARTICELLE for p in pezzi)  # "Van Le" è un nome intero
+
     def copri(m: re.Match[str]) -> str:
         # "de la" da solo è una frase qualunque, non un nome.
         parole = normalizza(m[0]).split()
-        return m[0] if all(p in PARTICELLE for p in parole) else COPERTO
+        return m[0] if ha_un_nome and all(p in PARTICELLE for p in parole) else COPERTO
 
     testo = intero.sub(copri, testo)
     cognome = re.escape(max(pezzi[-1:] if "," not in nome else pezzi[:1], key=len))

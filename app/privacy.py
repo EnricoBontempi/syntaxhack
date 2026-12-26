@@ -5,16 +5,17 @@ import logging
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import cached_property
 from pathlib import Path
 
 from app.db import TABELLE, Database, adesso
 from app.ids import id_stabile
 from app.modelli import Autore, Lavoro, Persona
 from app.testi import normalizza
-from app.unione.nomi import compatibili
+from app.unione.nomi import compatibili, scomponi
+from app.unione.regole import TOLTO
 
 GIORNI = 90
-TOLTO = "[removed]"
 log = logging.getLogger("talent_dossier.privacy")
 
 
@@ -55,13 +56,27 @@ class Esclusi:
         return False
 
     def cita(self, testo: str) -> bool:
-        return any(_cita(testo, _firme(v.nome)) for v in self.voci)
+        norma = f" {normalizza(testo)} "
+        return any(f" {f} " in norma for f in self._tutte_le_firme)
 
-    def togli_dai_lavori(self, lavori: list[Lavoro]) -> list[Lavoro]:
-        """Una nuova ricerca può ritrovare la persona come coautrice o relatrice: il suo nome
-        esce subito, e il posto tra le firme resta. Restituisce solo i lavori cambiati."""
-        cambiati = []
+    @cached_property
+    def _tutte_le_firme(self) -> set[str]:
+        return {f for v in self.voci for f in _firme(v.nome)}
+
+    @cached_property
+    def _cognomi(self) -> set[str]:
+        return {scomponi(v.nome).cognome for v in self.voci}
+
+    def togli_dai_lavori(self, lavori: list[Lavoro]) -> tuple[list[Lavoro], set[str]]:
+        """Una nuova ricerca può ritrovare la persona: come coautrice o relatrice il suo nome
+        esce subito e il posto tra le firme resta; una sua tesi esce intera, perché il titolo
+        basta a riconoscerla. Restituisce i lavori cambiati e gli id da togliere."""
+        cambiati: list[Lavoro] = []
+        via: set[str] = set()
         for x in lavori if self.voci else []:
+            if x.fonte == "tesi" and self._firma(x.autori[0]):
+                via.add(x.id)
+                continue
             suoi = [i for i, a in enumerate(x.autori) if self._firma(a)]
             relatori = [r for r in x.relatori if not self.cita(r)]
             testo = "" if self.cita(x.testo) else x.testo
@@ -73,13 +88,21 @@ class Esclusi:
                 cambiati.append(x.model_copy(
                     update={"autori": autori, "relatori": relatori, "testo": testo}
                 ))
-        return cambiati
+        return cambiati, via
 
     def _firma(self, a: Autore) -> bool:
+        if a.nome == TOLTO:
+            return False
+        noto = any(
+            (v.orcid and v.orcid == a.orcid) or (a.id_autore and a.id_autore in v.id_autori)
+            for v in self.voci
+        )
+        # Il confronto dei nomi costa: prima il cognome, che scarta quasi tutti.
+        if noto or scomponi(a.nome).cognome not in self._cognomi:
+            return noto
         enti = {normalizza(e.nome) for e in a.enti if e.nome}
         return any(
-            (v.orcid and v.orcid == a.orcid) or (a.id_autore and a.id_autore in v.id_autori)
-            or (compatibili(v.nome, a.nome) and (not v.enti or not enti or v.enti & enti))
+            compatibili(v.nome, a.nome) and (not v.enti or not enti or v.enti & enti)
             for v in self.voci
         )
 
@@ -134,13 +157,34 @@ async def rimuovi(
     conti = {"persone": 0, "dossier": 0, "righe": 0, "file": 0}
     toccate: list[tuple[str, str]] = []
     lavori_suoi: dict[str, set[str]] = {}
+    di_altri: dict[str, set[str]] = {}
     for r in await db.righe("SELECT ricerca_id, dati FROM persone"):
         p = Persona.model_validate_json(r["dati"])
         if esclusi.comprende(p):
             toccate.append((p.ricerca_id, p.id))
             lavori_suoi.setdefault(p.ricerca_id, set()).update(p.firme, p.lavori_dubbi)
             id_autori += [i for i in p.profili if i.startswith("A")]
+        else:
+            di_altri.setdefault(p.ricerca_id, set()).update(p.firme)
+    esclusi = Esclusi([
+        *esclusi.voci,
+        Escluso("", nome, frozenset(id_autori), orcid,
+                frozenset(normalizza(e) for e in enti or [])),
+    ])
     firme = _firme(nome)
+    # Le schede degli altri possono nominare un suo lavoro senza il suo nome.
+    indirizzi = {
+        x.url for r, ids in lavori_suoi.items()
+        for x in await db.leggi_molti(Lavoro, r, sorted(ids)) if x.fonte == "tesi"
+    }
+    tesi = {(r, f"tesi:{i}") for r, ids in lavori_suoi.items() for i in ids}
+    puliti = []
+    for r in await db.righe("SELECT DISTINCT ricerca_id FROM lavori"):
+        cambiati, via = esclusi.togli_dai_lavori(await db.leggi(Lavoro, r["ricerca_id"]))
+        puliti += cambiati
+        lavori_suoi.setdefault(r["ricerca_id"], set()).update(via)
+    # Gli altri firmano ancora quei lavori: esce il nome, non la riga.
+    await db.salva(puliti)
     # Nelle risposte delle fonti il nome può essere scritto in altri modi: valgono i codici.
     trovati = [re.escape(i) for i in {*id_autori, orcid.rsplit("/", 1)[-1]} if i]
     codici = re.compile(rf"\b(?:{'|'.join(trovati)})\b") if trovati else None
@@ -158,14 +202,14 @@ async def rimuovi(
                 (ricerca_id, persona_id),
             )
         for ricerca_id, ids in lavori_suoi.items():
-            for lavoro_id in ids:
+            for lavoro_id in ids - di_altri.get(ricerca_id, set()):
                 conti["righe"] += (
                     await conn.execute(
                         "DELETE FROM lavori WHERE ricerca_id=? AND id=?", (ricerca_id, lavoro_id)
                     )
                 ).rowcount
         # Tutto ciò che ancora cita il nome: lavori, risposte dei modelli, cache delle fonti.
-        for tabella in ("lavori", "risposte_modello", "cache_http"):
+        for tabella in ("risposte_modello", "cache_http"):
             async with conn.execute(f"SELECT rowid, dati FROM {tabella}") as cursore:
                 da_togliere = [
                     r[0] async for r in cursore
@@ -174,6 +218,14 @@ async def rimuovi(
             for rowid in da_togliere:
                 await conn.execute(f"DELETE FROM {tabella} WHERE rowid=?", (rowid,))
             conti["righe"] += len(da_togliere)
+        async with conn.execute("SELECT rowid, ricerca_id, dati FROM unioni") as cursore:
+            legate = [
+                r[0] async for r in cursore
+                if any((r[1], json.loads(r[2])[k]) in tesi for k in ("profilo_a", "profilo_b"))
+                or (codici and codici.search(r[2]))
+            ]
+        for rowid in legate:
+            await conn.execute("DELETE FROM unioni WHERE rowid=?", (rowid,))
         # Le altre persone restano, senza le parti che citano il nome (coautori, relatori).
         for tabella in sorted(set(TABELLE.values()) - {"lavori", "persone", "requisiti"}):
             async with conn.execute(f"SELECT rowid, dati FROM {tabella}") as cursore:
@@ -192,7 +244,13 @@ async def rimuovi(
                 p for p in d.get("persone", [])
                 if p["id"] not in via and not _cita(p["nome"], firme)
             ]
-            if len(tenute) != len(d.get("persone", [])) or _cita(
+            note = False
+            for p in tenute:
+                scritte = p.get("unione", {}).get("note", [])
+                restano = [n for n in scritte if not any(u and u in n for u in indirizzi)]
+                if len(restano) != len(scritte):
+                    p["unione"]["note"], note = restano, True
+            if note or len(tenute) != len(d.get("persone", [])) or _cita(
                 json.dumps(d, ensure_ascii=False), firme
             ):
                 d["persone"] = [

@@ -152,7 +152,10 @@ async def test_chi_e_escluso_non_torna_come_coautore(crea):
     m = await crea()
     await escludi(m.db, "Ugo Cancellato")
     x = lavoro("Ada Inventati", altri=["Cancellato, Ugo", "X Y"], relatori=["Ugo Cancellato"])
-    cambiato, = (await Esclusi.carica(m.db)).togli_dai_lavori([x, lavoro("Ada Inventati")])
+    sua = lavoro("Ugo Cancellato", **T)
+    (cambiato,), via = (await Esclusi.carica(m.db)).togli_dai_lavori(
+        [x, lavoro("Ada Inventati"), sua])
+    assert via == {sua.id}
     assert [a.nome for a in cambiato.autori] == ["Ada Inventati", TOLTO, "X Y"]
     assert cambiato.relatori == []
 
@@ -213,6 +216,12 @@ def test_corrispondenti_quasi_tutti_non_distinguono():
                                 for i in range(7)]}
     for n, attesi in ((2, 2), (6, 0)):
         assert sum(a.corrispondente for a in leggi_lavoro(w(n), "r", "x").autori) == attesi
+
+
+def test_cognome_ripetuto_dall_editore():
+    w = {"id": "https://openalex.org/W1", "display_name": "T", "publication_date": "2025-01-01",
+         "authorships": [{"raw_author_name": n} for n in ("Ada B. Prova Prova", "Lin Lin")]}
+    assert [a.nome for a in leggi_lavoro(w, "r", "x").autori] == ["Ada B. Prova", "Lin Lin"]
 
 
 def test_dentro_il_pari_prima_chi_firma_da_primo():
@@ -300,3 +309,60 @@ def test_senza_modello_si_cita_il_lavoro_che_copre_di_piu():
     assert _riserva(esame, sigle, {"P1", "P3"}, "en")[1].prova == "P1"
 
 
+
+
+@pytest.mark.regola("R28")
+async def test_la_tesi_di_chi_e_escluso_non_diventa_una_persona(crea):
+    m = await crea()
+    await escludi(m.db, "Ugo Cancellato")
+    d = await m.dossier(await m.ricerca())
+    assert d["persone"] and TOLTO not in json.dumps(d)
+
+
+@pytest.mark.regola("R28")
+async def test_rimuovere_un_coautore_non_rompe_gli_altri(crea):
+    from app.modelli import Lavoro, Persona
+    m = await crea()
+    rid = await m.ricerca()
+    persone = await m.db.leggi(Persona, rid)
+    lavori = {x.id: x for x in await m.db.leggi(Lavoro, rid)}
+    p, altro = next(
+        (p, a) for p in persone if p.stato == "valida" for i in p.firme
+        for n, a in enumerate(lavori[i].autori) if n != p.firme[i] and a.id_autore
+    )
+    await rimuovi(m.db, m.s.config.dati, altro.nome, id_autori=[altro.id_autore])
+    dopo = {x.id: x for x in await m.db.leggi(Lavoro, rid)}
+    assert set(p.firme) <= set(dopo)
+    assert altro.nome not in json.dumps([x.model_dump() for x in dopo.values()])
+
+
+@pytest.mark.regola("R4")
+@pytest.mark.parametrize("testo", [
+    "Candidates under 35 with a PhD", "Ricercatori under 35 con dottorato",
+    "We want someone under 35 and motivated", "Cerchiamo un ingegnere under 35 per il team",
+    "Not suitable for disabled", "disabled need not apply",
+])
+def test_eta_e_salute_dentro_una_frase(testo):
+    assert temi_vietati(testo)
+
+
+def test_un_nome_fatto_di_particelle_si_copre():
+    assert copri_nome("Thesis by Van Le on x", "Van Le") == "Thesis by [person] on x"
+
+
+def test_la_tesi_certa_viene_prima_della_probabile():
+    titolo = "A very long invented title here"
+    paper = lavoro("Ada Inventati", titolo=titolo)
+    probabile = lavoro("Ada Inventati", orcid=O1, **T)
+    certa = lavoro("Ada Inventati", orcid=O2, testo=f"Papers: {titolo}.", **T)
+    persone, _ = unisci("r", [paper, probabile, certa])
+    assert {paper.id, certa.id} in [set(p.firme) for p in persone]
+
+
+def test_due_nomi_tolti_non_sono_un_coautore_comune():
+    a, b = (lavoro("Vera Spezzata", altri=["X Y", TOLTO], ente=ALTRA) for _ in range(2))
+    assert esito(a, b) == "separati"
+
+
+async def test_host_malformato(monkeypatch):
+    assert await _pubblico("a..b") is False

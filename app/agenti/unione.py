@@ -1,5 +1,6 @@
 """Unione dei profili e prima selezione in codice: nessun modello."""
 
+import asyncio
 import math
 from collections import defaultdict
 from typing import Any
@@ -69,8 +70,10 @@ async def unisci_profili(s: Strumenti, ricerca_id: str) -> dict[str, Any]:
             await s.db.salva(cambiati)
             await s.db.togli(Lavoro, ricerca_id, tolti)
             lavori = await s.db.leggi(Lavoro, ricerca_id)
-        if puliti := esclusi.togli_dai_lavori(lavori):
+        puliti, via = await asyncio.to_thread(esclusi.togli_dai_lavori, lavori)
+        if puliti or via:
             await s.db.salva(puliti)
+            await s.db.togli(Lavoro, ricerca_id, via)
             lavori = await s.db.leggi(Lavoro, ricerca_id)
         persone, unioni = unisci(ricerca_id, lavori, forzati)
         persone = [p for p in persone if not esclusi.comprende(p)]
@@ -145,7 +148,7 @@ def pesi_dei_requisiti(
     """Un requisito raro nei lavori raccolti distingue le persone più di uno che hanno tutti."""
     quanti = {r: sum(r in t for t in tocchi.values()) for r in indispensabili}
     grezzi = {r: math.log(1 + len(tocchi) / (1 + n)) for r, n in quanti.items()}
-    massimo = max(grezzi.values(), default=1.0)
+    massimo = max(grezzi.values(), default=1.0) or 1.0
     return {r: max(g / massimo, 0.3) for r, g in grezzi.items()}
 
 

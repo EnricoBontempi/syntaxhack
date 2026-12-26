@@ -56,6 +56,8 @@ async def _pubblico(host: str) -> bool:
         return False
     try:
         trovati = await asyncio.get_running_loop().getaddrinfo(host, None)
+    except UnicodeError:
+        return False
     except OSError:
         # Dietro un proxy i nomi li risolve il proxy; un indirizzo scritto in cifre no.
         return not re.fullmatch(r"[0-9a-fx.:]+", host, re.IGNORECASE)

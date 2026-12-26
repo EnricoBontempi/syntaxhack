@@ -65,7 +65,9 @@ async def _dati_esiti(s: Strumenti, f: Fascicolo) -> list[dict[str, Any]]:
     }
     return [
         {
-            "requisito": f.sigle_r.da_id[r], "esito": a.esito, "motivo": a.testo,
+            "requisito": f.sigle_r.da_id[r], "esito": a.esito,
+            # Solo il nostro testo: "{{" compare anche nelle formule dei riassunti.
+            "motivo": f.con_sigle(a.testo),
             "prove": [
                 {
                     "lavoro": f.sigle_l.da_id.get(prove[i].lavoro_id, "?"),
@@ -170,10 +172,10 @@ async def esamina(s: Strumenti, f: Fascicolo, giro: int) -> int | None:
 
     esito = await s.modelli.chiedi(
         ricerca_id=rid, persona_id=pid, agente="scettico", giro=str(giro),
-        dati=f.con_sigle({
+        dati={
             "lavori": f.dati_lavori(), "identita": await _dati_identita(s, f),
             "esiti_attuali": await _dati_esiti(s, f),
-        }),
+        },
         compito=f.con_sigle({
             "lingua": f.nome_lingua, "oggi": oggi().isoformat(), "scambio": giro,
             "ultimo_scambio": ultimo, "requisiti": f.dati_requisiti(),

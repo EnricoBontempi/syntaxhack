@@ -17,10 +17,13 @@ from app.modelli import Autore, Indizio, Lavoro, PeriodoEnte, Persona, Unione
 from app.testi import normalizza
 from app.unione.nomi import compatibili, da_mostrare, per_esteso, scomponi
 
+TOLTO = "[removed]"  # chi è nella lista di esclusione
 FORTI = {"ente", "coautori_o_relatore"}
 LAVORI_PER_CHI_NON_E_PRIMO = 3
 _PROPRI = re.compile(
-    r"\b(?:papers?|publications?|articles?|appended|pubblicazioni|articoli|publiés?)\b", re.I
+    r"\b(?:papers?|publications?|articles?|pubblicazioni|articoli)\s*(?::|\(?[1Ii]\b)|\blist of p|"
+    r"\b(?:based on|consists of|comprises|includes)\s+(?:the\s+)?(?:\w+\s+){0,3}"
+    r"(?:papers|publications|articles)\b|\bappended (?:papers|articles)\b", re.I
 )
 
 
@@ -46,7 +49,7 @@ class Profilo:
         trovati = {}
         for x in self.lavori.values():
             for i, a in enumerate(x.autori):
-                if i != self.firme[x.id]:
+                if i != self.firme[x.id] and a.nome != TOLTO:
                     trovati[a.id_autore or normalizza(a.nome)] = a.nome
         return trovati
 
@@ -136,7 +139,7 @@ def _gruppo_piu_grande(p: Profilo) -> None:
     for x in p.lavori.values():
         firma = p.firma(x)
         for i, a in enumerate(x.autori):
-            if i != p.firme[x.id] and len(x.autori) <= 25:
+            if i != p.firme[x.id] and len(x.autori) <= 25 and a.nome != TOLTO:
                 nodi[f"c:{a.id_autore or normalizza(a.nome)}"].add(x.id)
         for e in firma.enti:
             nodi[f"e:{e.id or normalizza(e.nome)}"].add(x.id)
@@ -174,6 +177,8 @@ def profili_da(lavori: Iterable[Lavoro], forzati: Iterable[str] = ()) -> list[Pr
     principali: set[str] = set(forzati)
     for x in sorted(lavori, key=lambda x: x.id):
         if x.fonte == "tesi":
+            if x.autori[0].nome == TOLTO:
+                continue
             nome = da_mostrare([x.autori[0].nome])
             tesi.append(Profilo(f"tesi:{x.id}", nome, "tesi", {x.id: x}, {x.id: 0}))
             continue
@@ -379,11 +384,14 @@ def unisci(
     # 2. Ogni tesi con al massimo una persona.
     aggiunte: dict[int, list[tuple[Profilo, Confronto]]] = defaultdict(list)
     sole: list[tuple[Profilo, list[tuple[Profilo, Confronto]]]] = []
-    for t in tesi:
-        prove = [
-            (n, confronta(t, uniti[n][0], escluso))
-            for n in uniti_per_cognome[scomponi(t.nome).cognome]
-        ]
+    confronti_tesi = [
+        (t, [(n, confronta(t, uniti[n][0], escluso))
+             for n in uniti_per_cognome[scomponi(t.nome).cognome]])
+        for t in tesi
+    ]
+    # Prima le certe: una probabile non deve occupare il posto di chi ha una prova migliore.
+    confronti_tesi.sort(key=lambda x: all(c.esito != "certa" for _, c in x[1]))
+    for t, prove in confronti_tesi:
         certe = [x for x in prove if x[1].esito == "certa"]
         probabili = [x for x in prove if x[1].esito == "probabile"]
         scelta = certe[0] if len(certe) == 1 else None

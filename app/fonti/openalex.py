@@ -48,6 +48,14 @@ def _orcid(url: str | None) -> str:
     return _corto(url).upper()
 
 
+def _nome(scritto: str) -> str:
+    """Alcuni editori ripetono il cognome in coda: "Ada B. Prova Prova"."""
+    parole = scritto.split()
+    if len(parole) >= 3 and parole[-1].lower() == parole[-2].lower():
+        parole.pop()
+    return " ".join(parole)
+
+
 def leggi_lavoro(w: dict[str, Any], ricerca_id: str, letta: str) -> Lavoro | None:
     """Da OpenAlex al nostro formato. Senza titolo, data o autori il lavoro non serve."""
     titolo = pulisci(w.get("display_name") or "")
@@ -80,8 +88,9 @@ def leggi_lavoro(w: dict[str, Any], ricerca_id: str, letta: str) -> Lavoro | Non
         arxiv=arxiv,
         autori=[
             Autore(
-                nome=(a.get("raw_author_name") or (a.get("author") or {}).get("display_name") or "")
-                .strip(),
+                nome=_nome(
+                    a.get("raw_author_name") or (a.get("author") or {}).get("display_name") or ""
+                ),
                 id_autore=_corto((a.get("author") or {}).get("id")),
                 # L'ORCID scritto sul lavoro: quello del profilo è un raggruppamento automatico.
                 orcid=_orcid(a.get("raw_orcid")),
