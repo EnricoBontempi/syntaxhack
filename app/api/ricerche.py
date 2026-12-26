@@ -150,7 +150,7 @@ async def una(ricerca_id: str, ruolo: Accesso, s: Uso) -> dict[str, Any]:
         "spesa": await s.strumenti.registro.riepilogo(ricerca_id),
         "per_gruppo": s.config.limiti["ricerca"][r["modo"]]["per_gruppo"],
         "ultimo_evento": ultimo["n"] if ultimo and ultimo["n"] else 0,
-        "finto": s.config.llm_modo == "finto",
+        "finto": bool(r["dati"].get("finta")),
     }
 
 

@@ -4,16 +4,16 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { api, SERVE_ACCESSO } from '../api'
 import { SceltaTema } from './Tema'
 
-const Finto = createContext<(finto: boolean) => void>(() => {})
+const Finto = createContext<(avviso: string) => void>(() => {})
 
 /** Le pagine dicono alla cornice se i dati sono finti: l'avviso resta in cima. */
-export function useFinto(finto: boolean | undefined): void {
+export function useFinto(finto: boolean | undefined, avviso = 'Demo data: invented people, no real sources'): void {
   const segna = useContext(Finto)
-  useEffect(() => { if (finto !== undefined) segna(finto) }, [finto, segna])
+  useEffect(() => { if (finto !== undefined) segna(finto ? avviso : '') }, [finto, avviso, segna])
 }
 
 export function Cornice() {
-  const [finto, setFinto] = useState(false)
+  const [avviso, setAvviso] = useState('')
   const dove = useLocation()
   const vai = useNavigate()
   const qui = dove.pathname + dove.search
@@ -29,14 +29,14 @@ export function Cornice() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [dove.pathname])
 
   return (
-    <Finto value={setFinto}>
+    <Finto value={setAvviso}>
       <div className="flex min-h-dvh flex-col">
         <a href="#contenuto" className="sr-only bg-accento px-4 py-3 font-semibold text-su-accento focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">
           Skip to content
         </a>
-        {finto && (
+        {avviso && (
           <p className="piccolo border-b border-filo bg-foglio py-1.5 text-center text-tenue" role="note">
-            Demo data: invented people, no real sources
+            {avviso}
           </p>
         )}
         <header className="non-stampare border-b border-filo">

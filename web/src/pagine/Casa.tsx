@@ -16,7 +16,7 @@ export function Casa() {
   const { dati, errore, ricarica } = useDati(api.elenco, 'elenco')
   const { hash, state } = useLocation()
   useTitolo('')
-  useFinto(dati?.finto)
+  useFinto(dati?.finto, 'Demo mode: new searches use invented people, no real sources')
 
   const inCorso = dati?.ricerche.some((r) => r.stato === 'in_corso' || r.stato === 'requisiti')
   useEffect(() => {

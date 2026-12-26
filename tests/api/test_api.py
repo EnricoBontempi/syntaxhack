@@ -325,3 +325,14 @@ async def test_i_requisiti_rifiutati_restano_leggibili(sito):
     await http.post(f"/api/ricerche/{rid}/conferma", json={"requisiti": scelti(r)})
     db = app.state.sistema.strumenti.db
     assert any(q.rifiutato for q in await db.leggi(Requisito, rid))
+
+
+async def test_l_avviso_di_dati_finti_segue_la_ricerca(sito):
+    """Un dossier di persone vere, aperto su un server dimostrativo, non le dice inventate."""
+    app, http = sito
+    await entra(http)
+    rid = await nuova(http)
+    assert (await http.get(f"/api/ricerche/{rid}")).json()["finto"] is True
+    await aspetta(http, rid, ("da_confermare",))
+    await app.state.sistema.strumenti.db.aggiorna_ricerca(rid, dati={"finta": False})
+    assert (await http.get(f"/api/ricerche/{rid}")).json()["finto"] is False

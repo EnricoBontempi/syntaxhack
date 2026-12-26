@@ -1,6 +1,7 @@
 """Esegue le ricerche: massimo due insieme, riprese dopo un'interruzione, mai ripagate."""
 
 import asyncio
+import json
 import logging
 from pathlib import Path
 from typing import Any
@@ -54,8 +55,10 @@ class Esecutore:
     async def nuova(self, titolo: str, testo: str, modo: str) -> str:
         ricerca_id = id_ricerca()
         await self.s.db.esegui(
-            "INSERT INTO ricerche(id,creata,stato,modo,titolo,testo) VALUES(?,?,?,?,?,?)",
+            "INSERT INTO ricerche(id,creata,stato,modo,titolo,testo,dati) VALUES(?,?,?,?,?,?,?)",
             ricerca_id, adesso(), "requisiti", modo, titolo, testo,
+            # L'avviso "persone inventate" segue la ricerca, non il server che la mostra.
+            json.dumps({"finta": self.s.config.llm_modo == "finto"}),
         )
         self._avvia(ricerca_id)
         return ricerca_id
