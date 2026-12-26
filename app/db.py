@@ -154,6 +154,14 @@ class Database:
                     ),
                 )
 
+    async def togli(self, modello: type[Riga], ricerca_id: str, ids: Iterable[str]) -> None:
+        async with self.transazione() as conn:
+            for id_ in ids:
+                await conn.execute(
+                    f"DELETE FROM {TABELLE[modello]} WHERE ricerca_id=? AND id=?",
+                    (ricerca_id, id_),
+                )
+
     async def leggi(
         self, modello: type[T], ricerca_id: str, *, persona_id: str | None = None
     ) -> list[T]:

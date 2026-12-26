@@ -19,7 +19,7 @@ from app.frasi import frase
 from app.modelli import Lavoro, Persona, Requisito, StatoRequisito, Unione
 from app.privacy import Esclusi
 from app.regole.esiti import diretta
-from app.unione.regole import unisci
+from app.unione.regole import unisci, unisci_versioni
 
 PROFILI_LETTI = 60
 TESI_DA_COMPLETARE = 150
@@ -60,6 +60,11 @@ async def unisci_profili(s: Strumenti, ricerca_id: str) -> dict[str, Any]:
     )
 
     lavori = await s.db.leggi(Lavoro, ricerca_id)
+    cambiati, tolti = unisci_versioni(lavori)
+    if tolti:
+        await s.db.salva(cambiati)
+        await s.db.togli(Lavoro, ricerca_id, tolti)
+        lavori = await s.db.leggi(Lavoro, ricerca_id)
     persone, unioni = unisci(ricerca_id, lavori, forzati)
     esclusi = await Esclusi.carica(s.db)
     persone = [p for p in persone if not esclusi.comprende(p)]

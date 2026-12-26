@@ -162,12 +162,12 @@ FRASI: dict[str, dict[str, str]] = {
         "en": "Reduced thesis coverage: {archivi} did not respond.",
     },
     "limite_fonte": {
-        "it": "La fonte \"{fonte}\" non è stata consultata per {n} requisiti ({perche}).",
-        "en": "The \"{fonte}\" source was not consulted for {n} requirements ({perche}).",
+        "it": "La fonte \"{fonte}\" non è stata consultata per alcuni requisiti: {n} ({perche}).",
+        "en": "The \"{fonte}\" source was not consulted for some requirements: {n} ({perche}).",
     },
     "limite_non_esaminate": {
-        "it": "{n} persone in lista non sono state esaminate fino in fondo: {perche}.",
-        "en": "{n} shortlisted people were not fully examined: {perche}.",
+        "it": "In lista ma non esaminate fino in fondo: {n}. Motivo: {perche}.",
+        "en": "Shortlisted but not fully examined: {n}. Reason: {perche}.",
     },
     "limite_abbastanza": {
         "it": "ce n'erano già abbastanza di valide", "en": "enough people had already qualified"
@@ -187,16 +187,14 @@ FRASI: dict[str, dict[str, str]] = {
         "en": "Partial dossier: {perche}.",
     },
     "nessuno": {
-        "it": "Nessuna persona supera la soglia. {n} sono state esaminate; il motivo più "
-        "frequente: {perche}",
-        "en": "No one meets the threshold. {n} people were examined; the most frequent "
-        "reason: {perche}",
+        "it": "Nessuna persona supera la soglia. Esaminate: {n}. Motivo più frequente: {perche}",
+        "en": "No one meets the threshold. People examined: {n}. Most frequent reason: {perche}",
     },
     "pochi": {
-        "it": "Solo {n} persone superano la soglia su {m} esaminate. La soglia non si abbassa "
-        "per riempire il dossier.",
-        "en": "Only {n} of the {m} people examined meet the threshold. It is never lowered to "
-        "fill the dossier.",
+        "it": "Superano la soglia {n} persone su {m} esaminate. La soglia non si abbassa per "
+        "riempire il dossier.",
+        "en": "People who meet the threshold: {n} of {m} examined. The threshold is never "
+        "lowered to fill the dossier.",
     },
     # Redazione di riserva
     "perche_lei_riserva": {

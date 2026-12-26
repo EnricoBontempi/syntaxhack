@@ -84,6 +84,47 @@ def unisci_doppioni(lavori: Iterable[Lavoro]) -> list[Lavoro]:
     return tenuti
 
 
+def unisci_versioni(lavori: Iterable[Lavoro]) -> tuple[list[Lavoro], set[str]]:
+    """Preprint, atti e articolo con lo stesso titolo e la stessa prima firma sono una prova sola.
+
+    Resta la versione pubblicata più recente. Restituisce i lavori cambiati e gli id da togliere.
+    """
+    gruppi: dict[tuple[str, str], list[Lavoro]] = defaultdict(list)
+    for x in lavori:
+        titolo = normalizza(x.titolo)
+        if len(titolo.split()) >= 5:
+            gruppi[(x.fonte, titolo)].append(x)
+    cambiati: list[Lavoro] = []
+    tolti: set[str] = set()
+    for gruppo in gruppi.values():
+        resta = sorted(gruppo, key=lambda x: (_preprint(x), not x.testo, -_giorno(x), x.id))
+        while resta:
+            tenuto = resta.pop(0)
+            uguali = [
+                x for x in resta
+                if abs(anno(x.data) - anno(tenuto.data)) <= 2
+                and compatibili(x.autori[0].nome, tenuto.autori[0].nome)
+            ]
+            if not uguali:
+                continue
+            resta = [x for x in resta if x not in uguali]
+            tolti |= {x.id for x in uguali}
+            cambiati.append(tenuto.model_copy(update={
+                "arxiv": tenuto.arxiv or next((x.arxiv for x in uguali if x.arxiv), ""),
+                "relatori": tenuto.relatori or next((x.relatori for x in uguali if x.relatori), []),
+                "requisiti": sorted({r for x in (tenuto, *uguali) for r in x.requisiti}),
+            }))
+    return cambiati, tolti
+
+
+def _preprint(x: Lavoro) -> bool:
+    return not x.doi or any(s in x.doi for s in ("arxiv", "essoar", "preprint", "ssrn", "/rs."))
+
+
+def _giorno(x: Lavoro) -> int:
+    return int((x.data + "-01-01")[:10].replace("-", ""))
+
+
 def _gruppo_piu_grande(p: Profilo) -> None:
     """Un profilo OpenAlex è un raggruppamento automatico: si tengono solo i lavori collegati
     da un coautore, un ente o l'ORCID; gli altri non fanno da prova."""

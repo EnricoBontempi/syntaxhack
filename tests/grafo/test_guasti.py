@@ -67,7 +67,8 @@ async def test_budget_esaurito_per_ogni_agente(crea, agente):
     assert all(t.stato == "non_svolto" and t.motivo == "tetto_agente" for t in turni)
     if agente in ("competenza", "percorso", "scettico"):
         assert turni and d["persone"] == []
-        assert any("were not fully examined: agent budget used up" in x for x in d["limiti"])
+        assert any("not fully examined" in x and "agent budget used up" in x
+                   for x in d["limiti"])
     if agente in ("scrematura", "redazione"):
         assert d["persone"]  # si va avanti, con l'ordine del codice o con le frasi di riserva
         assert all(p["perche_lei"] and p["da_citare"] for p in d["persone"])

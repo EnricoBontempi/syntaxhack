@@ -30,10 +30,9 @@ def grafo_ricerca(s: Strumenti, checkpointer: Any = None) -> Any:
             await requisiti.giudica_fonti(s, rid)
             await s.db.aggiorna_ricerca(rid, stato="da_confermare")
         else:
-            stato = "non_partita"
-            await s.db.aggiorna_ricerca(
-                rid, stato=stato, finita=adesso(), dati={"motivo_stop": esito}
-            )
+            # Per un turno non svolto il motivo vero (tetto, errore) è già scritto.
+            dati = {} if esito == "non_svolto" else {"motivo_stop": esito}
+            await s.db.aggiorna_ricerca(rid, stato="non_partita", finita=adesso(), dati=dati)
         await passo(rid, "da_confermare" if esito == "ok" else "non_partita")
         return {"avvio": esito}
 
