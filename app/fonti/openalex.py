@@ -48,12 +48,18 @@ def _orcid(url: str | None) -> str:
     return _corto(url).upper()
 
 
-def _nome(scritto: str) -> str:
-    """Alcuni editori ripetono il cognome in coda: "Ada B. Prova Prova"."""
-    parole = scritto.split()
-    if len(parole) >= 3 and parole[-1].lower() == parole[-2].lower():
-        parole.pop()
-    return " ".join(parole)
+def _nomi(firme: list[dict[str, Any]]) -> list[str]:
+    """Alcuni editori ripetono il cognome in coda a tutti: "Ada B. Prova Prova". Un caso solo
+    nel lavoro è invece un doppio cognome vero, e resta."""
+    scritti = [
+        (a.get("raw_author_name") or (a.get("author") or {}).get("display_name") or "").split()
+        for a in firme
+    ]
+    doppi = [len(p) >= 3 and p[-1].lower() == p[-2].lower() for p in scritti]
+    return [
+        " ".join(p[:-1] if doppio and sum(doppi) > 1 else p)
+        for p, doppio in zip(scritti, doppi, strict=True)
+    ]
 
 
 def leggi_lavoro(w: dict[str, Any], ricerca_id: str, letta: str) -> Lavoro | None:
@@ -88,9 +94,7 @@ def leggi_lavoro(w: dict[str, Any], ricerca_id: str, letta: str) -> Lavoro | Non
         arxiv=arxiv,
         autori=[
             Autore(
-                nome=_nome(
-                    a.get("raw_author_name") or (a.get("author") or {}).get("display_name") or ""
-                ),
+                nome=nome,
                 id_autore=_corto((a.get("author") or {}).get("id")),
                 # L'ORCID scritto sul lavoro: quello del profilo è un raggruppamento automatico.
                 orcid=_orcid(a.get("raw_orcid")),
@@ -103,7 +107,7 @@ def leggi_lavoro(w: dict[str, Any], ricerca_id: str, letta: str) -> Lavoro | Non
                 ],
                 affiliazioni=[pulisci(s) for s in a.get("raw_affiliation_strings") or [] if s],
             )
-            for a in firme[:60]
+            for a, nome in zip(firme[:60], _nomi(firme), strict=False)
         ],
         finanziamenti=[
             Finanziamento(

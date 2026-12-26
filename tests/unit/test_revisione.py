@@ -219,9 +219,15 @@ def test_corrispondenti_quasi_tutti_non_distinguono():
 
 
 def test_cognome_ripetuto_dall_editore():
-    w = {"id": "https://openalex.org/W1", "display_name": "T", "publication_date": "2025-01-01",
-         "authorships": [{"raw_author_name": n} for n in ("Ada B. Prova Prova", "Lin Lin")]}
-    assert [a.nome for a in leggi_lavoro(w, "r", "x").autori] == ["Ada B. Prova", "Lin Lin"]
+    def nomi(*scritti):
+        w = {"id": "https://openalex.org/W1", "display_name": "T",
+             "publication_date": "2025-01-01",
+             "authorships": [{"raw_author_name": n} for n in scritti]}
+        return [a.nome for a in leggi_lavoro(w, "r", "x").autori]
+
+    assert nomi("Ada B. Prova Prova", "Ugo Finto Finto", "Lin Lin") == [
+        "Ada B. Prova", "Ugo Finto", "Lin Lin"]
+    assert nomi("Ada Prova Prova", "Ugo Finto") == ["Ada Prova Prova", "Ugo Finto"]
 
 
 def test_dentro_il_pari_prima_chi_firma_da_primo():
