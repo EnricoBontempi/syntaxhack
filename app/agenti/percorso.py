@@ -12,6 +12,7 @@ from app.ids import id_stabile
 from app.llm.client import NonSvolto
 from app.modelli import Affermazione, Fase, Lavoro, Prova, Rigido
 from app.regole.vietati import temi_vietati
+from app.testi import normalizza
 
 MESI_TESI_RECENTE = 24
 
@@ -50,14 +51,25 @@ def data_leggibile(data: str) -> str:
     return data[:4] if data.endswith("-01-01") else data
 
 
-def prova_storia(f: Fascicolo, lavoro: Lavoro) -> Prova:
-    """La riga di affiliazione se c'è, altrimenti il titolo: entrambi stanno nella fonte."""
-    scritte = [a for a in f.firma(lavoro).affiliazioni if a.strip()]
+def prova_storia(f: Fascicolo, lavoro: Lavoro, testo: str) -> Prova:
+    """La riga di affiliazione se c'è, altrimenti il titolo: entrambi stanno nella fonte.
+
+    Chi firma con più enti ha più righe: vale quella con più parole in comune con `testo`.
+    """
+    detto = _parole(testo)
+    scritte = sorted(
+        (a for a in f.firma(lavoro).affiliazioni if a.strip()),
+        key=lambda a: -len(_parole(a) & detto),
+    )
     if lavoro.fonte == "tesi":
         # Che la tesi esista, e quando, lo mostra la sua scheda: il titolo con la data.
         return crea_prova(f.persona, lavoro, lavoro.titolo, None, "dati_tesi")
     campo = "affiliazione" if scritte else "riassunto"
     return crea_prova(f.persona, lavoro, scritte[0] if scritte else lavoro.titolo, None, campo)
+
+
+def _parole(testo: str) -> set[str]:
+    return {x for x in normalizza(testo).split() if len(x) > 2}
 
 
 def indizi_mobilita(f: Fascicolo) -> list[tuple[str, str, Prova]]:
@@ -68,12 +80,12 @@ def indizi_mobilita(f: Fascicolo) -> list[tuple[str, str, Prova]]:
     tesi = next((x for x in in_ordine if x.fonte == "tesi"), None)
     if tesi and tesi.in_corso:
         testo = frase("tesi_in_corso", f.lingua, data=data_leggibile(tesi.data))
-        indizi.append((testo, tesi.data, prova_storia(f, tesi)))
+        indizi.append((testo, tesi.data, prova_storia(f, tesi, testo)))
     elif tesi and (giorno := _giorno(tesi.data)):
         mesi = (ora.year - giorno.year) * 12 + ora.month - giorno.month
         if 0 <= mesi < MESI_TESI_RECENTE:
             testo = frase("tesi_recente", f.lingua, data=data_leggibile(tesi.data))
-            indizi.append((testo, tesi.data, prova_storia(f, tesi)))
+            indizi.append((testo, tesi.data, prova_storia(f, tesi, testo)))
     con_ente = [x for x in in_ordine if any(e.nome for e in f.firma(x).enti)]
     if len(con_ente) >= 2:
         ultimo, prima = con_ente[0], con_ente[1]
@@ -85,7 +97,8 @@ def indizi_mobilita(f: Fascicolo) -> list[tuple[str, str, Prova]]:
                 da=data_leggibile(prima.data), b=next(iter(nomi_ultimo.values())),
                 data=data_leggibile(ultimo.data),
             )
-            indizi.append((testo, ultimo.data, prova_storia(f, ultimo)))
+            arrivo = " ".join(nomi_ultimo.values())
+            indizi.append((testo, ultimo.data, prova_storia(f, ultimo, arrivo)))
     for x in in_ordine:
         for fondo in x.finanziamenti:
             fine = _giorno(fondo.fine)
@@ -145,7 +158,7 @@ async def _salva(
     *, valore: str = "", stato: Literal["attiva", "corretta", "ritirata"] = "attiva",
     versione: int = 1,
 ) -> None:
-    prove = [prova_storia(f, f.per_sigla[k]) for k in dict.fromkeys(sigle)][:3]
+    prove = [prova_storia(f, f.per_sigla[k], testo) for k in dict.fromkeys(sigle)][:3]
     await s.db.salva(prove)
     await s.db.salva(Affermazione(
         ricerca_id=f.persona.ricerca_id, id=id_percorso(f.persona.id, tipo),

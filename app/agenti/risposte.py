@@ -179,7 +179,8 @@ async def _percorso(
         return
     for x in esito.valore.risposte:
         o, quale = sigle[x.obiezione], di_quale[x.obiezione]
-        prove = [prova_storia(f, f.per_sigla[k]) for k in dict.fromkeys(x.lavori)][:3]
+        detto = x.nuovo_testo or x.testo
+        prove = [prova_storia(f, f.per_sigla[k], detto) for k in dict.fromkeys(x.lavori)][:3]
         await s.db.salva(prove)
         if quale in ("ruolo", "fase") and x.azione != "difende":
             a = attuale[quale]
