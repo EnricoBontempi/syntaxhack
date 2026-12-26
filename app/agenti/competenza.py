@@ -102,7 +102,7 @@ async def salva_esito(
         ricerca_id=f.persona.ricerca_id, id=id_, persona_id=f.persona.id, agente="competenza",
         tipo="esito", requisito_id=requisito_id,
         esito=limita_per_posizione(esito, [p.posizione for p in prove]),
-        testo=motivo.strip(), prove=list(dict.fromkeys(p.id for p in prove)), stato=stato,
+        testo=f.salvabile(motivo), prove=list(dict.fromkeys(p.id for p in prove)), stato=stato,
         versione=vecchia.versione + 1 if vecchia and stato != "attiva" else 1,
     )
     await s.db.salva(affermazione)

@@ -163,7 +163,7 @@ async def _salva(
     await s.db.salva(Affermazione(
         ricerca_id=f.persona.ricerca_id, id=id_percorso(f.persona.id, tipo),
         persona_id=f.persona.id, agente="percorso", tipo=tipo, valore=valore,
-        testo=testo.strip(), prove=[p.id for p in prove], stato=stato, versione=versione,
+        testo=f.salvabile(testo), prove=[p.id for p in prove], stato=stato, versione=versione,
     ))
 
 

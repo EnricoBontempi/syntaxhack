@@ -63,7 +63,7 @@ async def _competenza(
         ricerca_id=f.persona.ricerca_id, persona_id=f.persona.id, agente="competenza",
         giro=f"dopo-{scambio}",
         dati={"lavori": f.dati_lavori(), "estratti_gia_trovati": f.dati_estratti()},
-        compito={
+        compito=f.con_sigle({
             "lingua": f.nome_lingua, "requisiti": f.dati_requisiti(),
             "esiti_attuali": [
                 {"requisito": f.sigle_r.da_id[r], "esito": a.esito, "motivo": a.testo}
@@ -82,7 +82,7 @@ async def _competenza(
             ],
             "nota": "Rispondi a ogni obiezione. In `revisioni` metti solo gli esiti che una "
             "prova nuova cambia, senza ripetere quelli delle obiezioni.",
-        },
+        }),
         schema=RispostaCompetenzaDopo, controlla=controlla,
     )
     if isinstance(esito, NonSvolto):
@@ -107,7 +107,8 @@ async def _competenza(
             )
             prove_ids = a.prove
         await s.db.salva(o.model_copy(
-            update={"risposta": Risposta(azione=x.azione, testo=x.testo, prove=prove_ids)}
+            update={"risposta": Risposta(azione=x.azione, testo=f.salvabile(x.testo),
+                                         prove=prove_ids)}
         ))
 
 
@@ -166,13 +167,13 @@ async def _percorso(
     esito = await s.modelli.chiedi(
         ricerca_id=f.persona.ricerca_id, persona_id=f.persona.id, agente="percorso",
         giro=f"dopo-{scambio}", dati={"storia": storia},
-        compito={
+        compito=f.con_sigle({
             "lingua": f.nome_lingua,
             "attuale": {k: {"testo": a.testo, "valore": a.valore}
                         for k, a in sorted(attuale.items())},
             "obiezioni": [{"id": k, "oggetto": di_quale[k], "motivo": o.motivo}
                           for k, o in sigle.items()],
-        },
+        }),
         schema=RispostaPercorsoDopo, controlla=controlla,
     )
     if isinstance(esito, NonSvolto):
@@ -191,6 +192,6 @@ async def _percorso(
                 stato="corretta" if corretta else "ritirata", versione=a.versione + 1,
             )
         await s.db.salva(o.model_copy(
-            update={"risposta": Risposta(azione=x.azione, testo=x.testo,
+            update={"risposta": Risposta(azione=x.azione, testo=f.salvabile(x.testo),
                                          prove=[p.id for p in prove])}
         ))

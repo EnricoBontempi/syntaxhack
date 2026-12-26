@@ -171,7 +171,7 @@ async def esamina(s: Strumenti, f: Fascicolo, giro: int) -> int | None:
     esito = await s.modelli.chiedi(
         ricerca_id=rid, persona_id=pid, agente="scettico", giro=str(giro),
         dati={"lavori": f.dati_lavori(), "identita": await _dati_identita(s, f)},
-        compito={
+        compito=f.con_sigle({
             "lingua": f.nome_lingua, "oggi": oggi().isoformat(), "scambio": giro,
             "ultimo_scambio": ultimo, "requisiti": f.dati_requisiti(),
             "pareri_richiesti_su": sorted(oggetti),
@@ -184,7 +184,7 @@ async def esamina(s: Strumenti, f: Fascicolo, giro: int) -> int | None:
                  "cosa": q.cosa, "stato": q.stato}
                 for q in fatte
             ],
-        },
+        }),
         schema=RispostaScettico, controlla=controlla,
     )
     if isinstance(esito, NonSvolto):
@@ -193,14 +193,16 @@ async def esamina(s: Strumenti, f: Fascicolo, giro: int) -> int | None:
     await s.db.salva(
         Parere(
             ricerca_id=rid, id=id_stabile("par", pid, giro, p.oggetto), persona_id=pid, giro=giro,
-            oggetto=f.sigle_r.a_id.get(p.oggetto, p.oggetto), valore=p.valore, motivo=p.motivo,
+            oggetto=f.sigle_r.a_id.get(p.oggetto, p.oggetto), valore=p.valore,
+            motivo=f.salvabile(p.motivo),
         )
         for p in r.pareri
     )
     for c in r.chiusure:
         o = sigle_o[c.obiezione]
         await s.db.salva(o.model_copy(
-            update={"stato": "risolta" if c.risolta else "aperta", "chiusura": c.motivo}
+            update={"stato": "risolta" if c.risolta else "aperta",
+                    "chiusura": f.salvabile(c.motivo)}
         ))
     if ultimo:
         return 0
@@ -215,13 +217,14 @@ async def esamina(s: Strumenti, f: Fascicolo, giro: int) -> int | None:
         nuove.append(Obiezione(
             ricerca_id=rid, id=id_stabile("obi", pid, scambio, x.oggetto), persona_id=pid,
             scambio=scambio, verso="competenza" if requisito else "percorso", oggetto=oggetto,
-            motivo=x.motivo, esito_proposto=x.esito_proposto if requisito else None,
+            motivo=f.salvabile(x.motivo),
+            esito_proposto=x.esito_proposto if requisito else None,
         ))
     richieste = [
         Richiesta(
             ricerca_id=rid, id=id_stabile("ric", pid, scambio, q.fonte, q.requisito, q.cosa),
             persona_id=pid, scambio=scambio, fonte=q.fonte,
-            requisito_id=f.sigle_r.a_id[q.requisito], cosa=q.cosa,
+            requisito_id=f.sigle_r.a_id[q.requisito], cosa=f.salvabile(q.cosa),
             termini=[t for t in q.termini if t.strip()][:6],
         )
         for q in r.richieste

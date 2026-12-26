@@ -7,6 +7,7 @@ from typing import Any
 
 from app.agenti import redazione
 from app.agenti.base import Strumenti
+from app.agenti.esame import sciogli_rimandi
 from app.agenti.giudizio import Esame, leggi_esame
 from app.agenti.percorso import data_leggibile
 from app.db import adesso
@@ -232,6 +233,7 @@ async def _scheda(
         "nessuna_mobilita": "" if mobilita else frase("nessun_indizio", lingua),
         "da_citare": da_citare[0] if da_citare else None,
     }
+    scheda = sciogli_rimandi(scheda, etichette.nomi, lavori)
     scheda["prove"] = etichette.elenco()
     return scheda
 
@@ -243,6 +245,10 @@ class _Etichette:
         self._lavori = lavori
         self._nomi: dict[str, str] = {}
         self._prove: dict[str, dict[str, Any]] = {}
+
+    @property
+    def nomi(self) -> dict[str, str]:
+        return self._nomi
 
     def usa(self, prova: Prova) -> str:
         lavoro = self._lavori[prova.lavoro_id]

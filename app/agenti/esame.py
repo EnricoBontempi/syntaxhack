@@ -1,5 +1,6 @@
 """Il fascicolo di una persona: le stesse prove per competenza, percorso e scettico."""
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -18,6 +19,8 @@ from app.modelli import Lavoro, Persona, Prova, Requisito
 from app.testi import copri_nome, taglia
 
 LAVORI_NEL_FASCICOLO = 8
+_SIGLA = re.compile(r"\b([LR]\d{1,2})\b(?![-\s]?(?:norm|error))")
+_RIMANDO = re.compile(r"\{\{([^{}]+)\}\}")
 LAVORI_NELLA_STORIA = 25
 
 
@@ -43,6 +46,27 @@ class Fascicolo:
     @property
     def per_sigla(self) -> dict[str, Lavoro]:
         return {k: self.lavori[i] for k, i in self.sigle_l.a_id.items()}
+
+    def salvabile(self, testo: str) -> str:
+        """Le sigle valgono solo dentro un prompt: L3 diventa il rimando al lavoro, R2 il testo."""
+
+        def cambia(m: re.Match[str]) -> str:
+            if lavoro := self.sigle_l.a_id.get(m[1]):
+                return f"{{{{{lavoro}}}}}"
+            requisito = self.sigle_r.a_id.get(m[1])
+            return next((f'"{r.testo}"' for r in self.requisiti if r.id == requisito), m[1])
+
+        return _SIGLA.sub(cambia, testo.strip())
+
+    def con_sigle(self, x: Any) -> Any:
+        """Il contrario, prima di rimandare a un modello un testo già salvato."""
+        if isinstance(x, dict):
+            return {k: self.con_sigle(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [self.con_sigle(v) for v in x]
+        if isinstance(x, str):
+            return _RIMANDO.sub(lambda m: self.sigle_l.da_id.get(m[1], "?"), x)
+        return x
 
     def _copri(self, testo: str) -> str:
         return copri_nome(testo, self.persona.nome)
@@ -131,3 +155,21 @@ async def apri(s: Strumenti, ricerca_id: str, persona_id: str) -> Fascicolo:
         sigle_r=Sigle.per("R", [r.id for r in requisiti]),
         sigle_l=Sigle.per("L", [*(x.id for x in scelti), *altri]),
     )
+
+
+def sciogli_rimandi(x: Any, etichette: dict[str, str], lavori: dict[str, Lavoro]) -> Any:
+    """Per il dossier: l'etichetta della prova se c'è, altrimenti titolo e anno."""
+    if isinstance(x, dict):
+        return {k: sciogli_rimandi(v, etichette, lavori) for k, v in x.items()}
+    if isinstance(x, list):
+        return [sciogli_rimandi(v, etichette, lavori) for v in x]
+    if not isinstance(x, str):
+        return x
+
+    def cambia(m: re.Match[str]) -> str:
+        if m[1] in etichette:
+            return f"[{etichette[m[1]]}]"
+        lavoro = lavori.get(m[1])
+        return f'"{taglia(lavoro.titolo, 90)}" ({lavoro.data[:4]})' if lavoro else "[?]"
+
+    return _RIMANDO.sub(cambia, x)

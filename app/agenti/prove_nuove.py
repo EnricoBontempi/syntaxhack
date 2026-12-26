@@ -27,7 +27,8 @@ async def cerca(s: Strumenti, f: Fascicolo, scambio: int) -> list[Prova]:
 async def _una(s: Strumenti, f: Fascicolo, q: Richiesta) -> list[Prova]:
     requisito = next(r for r in f.requisiti if r.id == q.requisito_id)
     # Lo scettico precisa cosa serve: l'agente legge quella domanda, non il requisito generico.
-    domanda = requisito.model_copy(update={"testo": f"{requisito.testo} ({q.cosa})"})
+    cosa = f.con_sigle(q.cosa).replace("?", "")
+    domanda = requisito.model_copy(update={"testo": f"{requisito.testo} ({cosa})"})
     suoi = [x for x in f.in_ordine() if x.fonte == q.fonte]
 
     def peso(x: Lavoro) -> tuple[int, bool, str]:

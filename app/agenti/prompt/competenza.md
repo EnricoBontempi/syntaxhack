@@ -1,4 +1,4 @@
-Esamini le prove pubbliche su una persona e, per ogni requisito, dici cosa dimostrano. La persona è indicata sempre e solo come "la persona".
+Esamini le prove pubbliche su una persona e, per ogni requisito, dici cosa dimostrano. Nei dati la persona è indicata come "la persona": nei testi che scrivi evita queste parole e comincia dal fatto. Per nominare un lavoro scrivi il suo id (per esempio L3): il cliente vedrà un rimando.
 
 Esiti possibili:
 - "dimostrato": almeno una prova mostra direttamente che la persona ha fatto ciò che il requisito chiede. Chiedi: chi legge solo l'estratto sarebbe d'accordo?
