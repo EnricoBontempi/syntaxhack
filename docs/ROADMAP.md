@@ -18,6 +18,26 @@ Prezzi, limiti e versioni vengono dalle pagine ufficiali, lette il 26 dicembre 2
 | Indirizzo per le rimozioni; account Fly.io con carta; `flyctl` installato; 5 $ di credito OpenAlex | 10 gen |
 | Una persona esperta di fusione che controlli la demo | 12 gen |
 
+## 0. Cambi fatti durante i lavori
+
+Decisi costruendo e provando. Dove questa tabella e il resto del documento non coincidono, vale la tabella.
+
+| Cambio | Perché |
+|---|---|
+| Le tesi discusse arrivano da OpenAlex e HAL. theses.fr serve solo per quelle in corso, con 60 secondi al massimo | theses.fr risponde circa una volta su tre. HAL non chiede una chiave e dà relatore, ente e riassunto |
+| Ordine: fonti, unione, lettura, scrematura. Haiku legge solo i 60 profili migliori | Leggere migliaia di lavori prima di unirli costa di più e non migliora la scelta |
+| Oltre a una ricerca per requisito, una per ogni coppia di requisiti indispensabili | Trova chi unisce due competenze nello stesso lavoro: sono i candidati migliori |
+| Il campo del ruolo vale in ogni interrogazione e in ogni confronto di termini | Alla prima ricerca vera "GPU" e "validation" portavano nella lista persone di altri settori |
+| I 60 profili si scelgono con un peso: requisiti rari, firma principale, competenze insieme nello stesso lavoro, quota di lavori nel campo | Contare i requisiti toccati premiava chi ha molti lavori generici. Il peso non compare nel dossier e non ordina i candidati |
+| Tesi trovate da un paper, e paper trovati da una tesi, con id o nome. L'attribuzione resta alla regola di unione | Più prove per persona, nessuna unione in più per il solo nome |
+| Unione più prudente: due candidati per la stessa tesi, o due profili di paper con indizi comuni a molti omonimi, restano separati e segnalati | Un'unione certa sbagliata è il difetto più grave |
+| Testo completo da arXiv in HTML, senza chiave. OpenAlex XML quando c'è la chiave | Lo scettico può chiedere prove anche senza chiave |
+| Gli indizi di mobilità li calcola il codice dalle date | Sono fatti con una data: un modello può solo sbagliarli |
+| Persone inventate in `app/finto/`, non in `tests/` | Servono anche alla modalità finta del prodotto |
+| `LLM_MODO=coda`: ogni chiamata diventa un file e risponde un agente esterno | Prova il prodotto su fonti vere anche senza chiave API |
+| Quote iniziali delle fonti: 0,35 $ e 0,20 $ invece di 0,25 $ e 0,15 $ | Le ricerche a coppie costano qualche centesimo in più. Il tetto per agente non cambia |
+| Gli eventi per l'interfaccia stanno in una tabella | Dopo una riconnessione o un riavvio non si perde nulla |
+
 ## 1. Scelte tecniche
 
 | Voce | Scelta | Perché |

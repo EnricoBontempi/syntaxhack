@@ -25,6 +25,13 @@ def disponibile(lavoro: Lavoro, con_chiave: bool) -> bool:
     return bool(lavoro.arxiv) or (lavoro.ha_xml and con_chiave)
 
 
+def paragrafi_arxiv(pagina: str) -> list[str]:
+    """Le formule sono ripetute in MathML e in LaTeX: si tolgono, il testo resta leggibile."""
+    pagina = re.sub(r"<math\b.*?</math>", " ", pagina, flags=re.S)
+    grezzi = re.findall(r'<p[^>]*class="ltx_p"[^>]*>(.*?)</p>', pagina, re.S)
+    return [p for g in grezzi if (p := pulisci(g))]
+
+
 async def apri(
     fonti: ClienteFonti, chi: Chi, lavoro: Lavoro, prezzi: dict[str, Any]
 ) -> Testo:
@@ -38,10 +45,7 @@ async def apri(
     if lavoro.arxiv:
         url = f"https://arxiv.org/html/{lavoro.arxiv}"
         lettura = await fonti.leggi(chi, "arxiv", url, formato="testo")
-        # Le formule sono ripetute in MathML e in LaTeX: si tolgono, il testo resta leggibile.
-        pagina = re.sub(r"<math\b.*?</math>", " ", lettura.dati, flags=re.S)
-        grezzi = re.findall(r'<p[^>]*class="ltx_p"[^>]*>(.*?)</p>', pagina, re.S)
-        return Testo([p for g in grezzi if (p := pulisci(g))], lettura.letta, url)
+        return Testo(paragrafi_arxiv(lettura.dati), lettura.letta, url)
     raise ErroreFonte("testo completo non disponibile")
 
 
