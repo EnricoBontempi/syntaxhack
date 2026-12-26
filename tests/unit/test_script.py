@@ -51,3 +51,18 @@ async def test_ogni_affermazione_del_dossier_ha_la_sua_prova(crea):
     rotto["persone"][0]["prove"][0]["url"] = ""
     rotto["persone"][0]["prove"][0]["estratto"] = "Frase mai scritta."
     assert len(controlla(rotto, lavori, testi)[1]) == 2
+
+
+@pytest.mark.regola("R25")
+def test_i_pezzi_di_lazarus_sono_quelli_dichiarati():
+    readme = (RADICE / "README.md").read_text("utf-8")
+    ammessi = ("app/llm/", "app/budget/", "app/fonti/http.py", "app/fonti/strumenti.py",
+               "app/grafo/unioni.py", "app/ids.py")
+    for f in (RADICE / "app").rglob("*.py"):
+        testo = f.read_text("utf-8")
+        relativo = str(f.relative_to(RADICE))
+        if "Lazarus" in testo:
+            assert relativo.startswith(ammessi), relativo
+        assert "Scout" not in testo
+    assert all(a.rstrip("/") in readme for a in ammessi if a != "app/budget/")
+    assert "adapted from [Lazarus]" in readme
