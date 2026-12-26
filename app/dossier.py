@@ -10,6 +10,7 @@ from app.agenti.base import Strumenti
 from app.agenti.esame import sciogli_rimandi
 from app.agenti.giudizio import Esame, leggi_esame
 from app.agenti.percorso import data_leggibile
+from app.agenti.unione import tesi_possibili
 from app.db import adesso
 from app.frasi import frase
 from app.modelli import (
@@ -174,7 +175,9 @@ async def _scheda(
     pareri = esame.ultimi_pareri()
 
     def voce(tipo: str) -> list[dict[str, Any]]:
-        trovate = [a for a in esame.affermazioni if a.tipo == tipo]
+        trovate = [
+            a for a in esame.affermazioni if a.tipo == tipo and a.stato != "ritirata"
+        ]
         return [
             {
                 "testo": a.testo, "valore": a.valore, "stato": a.stato,
@@ -211,6 +214,21 @@ async def _scheda(
             "titolo": citato.titolo, "data": data_leggibile(citato.data), "url": citato.url,
         }
     mobilita = voce("mobilita")
+    basi = {
+        esame.prove[i].lavoro_id for r in esame.requisiti
+        if r.tipo == "indispensabile" and esame.finali[r.id].esito == "dimostrato"
+        and (a := esame.esito_di(r.id)) for i in a.prove if i in esame.prove
+    }
+    ingresso = frase("ingresso", lingua, n=v.dimostrati, m=len(v.indispensabili))
+    if len(basi) == 1 and v.dimostrati > 1:
+        ingresso += " " + frase("una_sola_fonte", lingua)
+    unione = _unione(await s.db.leggi(Unione, p.ricerca_id, persona_id=p.id), p, lavori, lingua)
+    for x in await tesi_possibili(s, p):
+        enti = ", ".join(e.nome for e in x.autori[0].enti[:1] if e.nome)
+        unione["note"].append(frase(
+            "tesi_possibile", lingua, titolo=x.titolo, anno=x.data[:4],
+            ente=f", {enti}" if enti else "", url=x.url,
+        ))
     scheda = {
         "id": p.id, "nome": p.nome, "posto": posto, "pari": pari,
         "orcid": f"https://orcid.org/{p.orcid}" if p.orcid else "",
@@ -219,7 +237,7 @@ async def _scheda(
         "fase": fase[0] if fase else None,
         "perche_lei": perche,
         "requisiti": righe,
-        "ingresso": frase("ingresso", lingua, n=v.dimostrati, m=len(v.indispensabili)),
+        "ingresso": ingresso,
         "identita": {"valore": pareri["identita"].valore, "motivo": pareri["identita"].motivo}
         if "identita" in pareri else None,
         "dubbi": _dubbi(esame, etichette, lingua),
@@ -227,8 +245,7 @@ async def _scheda(
             {"fonte": q.fonte, "cosa": q.cosa, "stato": q.stato, "requisito_id": q.requisito_id}
             for q in richieste
         ],
-        "unione": _unione(await s.db.leggi(Unione, p.ricerca_id, persona_id=p.id), p, lavori,
-                          lingua),
+        "unione": unione,
         "mobilita": mobilita,
         "nessuna_mobilita": "" if mobilita else frase("nessun_indizio", lingua),
         "da_citare": da_citare[0] if da_citare else None,

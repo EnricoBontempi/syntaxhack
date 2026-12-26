@@ -62,6 +62,8 @@ def leggi_lavoro(w: dict[str, Any], ricerca_id: str, letta: str) -> Lavoro | Non
         if trovato := _ARXIV.search((l_.get("landing_page_url") or "").lower()):
             arxiv = trovato.group(1) or trovato.group(2)
             break
+    # Alcuni editori segnano quasi tutti come corrispondenti: lì il segno non distingue nessuno.
+    corrispondenti = sum(bool(a.get("is_corresponding")) for a in firme) <= 2
     return Lavoro(
         ricerca_id=ricerca_id,
         id=_corto(w["id"]),
@@ -84,9 +86,10 @@ def leggi_lavoro(w: dict[str, Any], ricerca_id: str, letta: str) -> Lavoro | Non
                 # L'ORCID scritto sul lavoro: quello del profilo è un raggruppamento automatico.
                 orcid=_orcid(a.get("raw_orcid")),
                 posizione=posizioni.get(a.get("author_position") or "", "medio"),  # type: ignore[arg-type]
-                corrispondente=bool(a.get("is_corresponding")),
+                corrispondente=corrispondenti and bool(a.get("is_corresponding")),
                 enti=[
-                    Ente(id=_corto(e.get("id")), nome=e.get("display_name") or "")
+                    Ente(id=_corto(e.get("id")), nome=e.get("display_name") or "",
+                         paese=e.get("country_code") or "")
                     for e in a.get("institutions") or []
                 ],
                 affiliazioni=[pulisci(s) for s in a.get("raw_affiliation_strings") or [] if s],

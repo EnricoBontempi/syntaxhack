@@ -1,7 +1,9 @@
 """SQLite (WAL): una connessione condivisa, ogni transazione dentro lo stesso lock."""
 
 import asyncio
+import contextlib
 import json
+import sqlite3
 from collections.abc import AsyncIterator, Iterable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -110,13 +112,16 @@ class Database:
     @asynccontextmanager
     async def transazione(self) -> AsyncIterator[aiosqlite.Connection]:
         async with self._lock:
-            await self.conn.execute("BEGIN IMMEDIATE")
+            # Anche BEGIN e COMMIT stanno nel try: una cancellazione in quel momento lascerebbe
+            # la transazione aperta e il database bloccato per tutti.
             try:
+                await self.conn.execute("BEGIN IMMEDIATE")
                 yield self.conn
+                await self.conn.execute("COMMIT")
             except BaseException:
-                await self.conn.execute("ROLLBACK")
+                with contextlib.suppress(sqlite3.OperationalError):
+                    await self.conn.execute("ROLLBACK")
                 raise
-            await self.conn.execute("COMMIT")
 
     async def righe(self, sql: str, *valori: Any) -> list[aiosqlite.Row]:
         """Lettura. Passa dal lock: non vede mai una transazione a metà."""

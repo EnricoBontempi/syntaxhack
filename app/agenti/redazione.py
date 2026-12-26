@@ -147,5 +147,11 @@ def _riserva(
             visti.add(p.requisito_id)
             testo = frase("perche_lei_riserva", lingua, requisito=testi[p.requisito_id])
             frasi.append(Frase(testo=testo, prova=k))
-    scelta = max(citabili, key=lambda k: (sigle[k].data_fonte, k))
+    coperti: dict[str, set[str | None]] = {}
+    for p in sigle.values():
+        coperti.setdefault(p.lavoro_id, set()).add(p.requisito_id)
+    scelta = max(
+        citabili,
+        key=lambda k: (len(coperti[sigle[k].lavoro_id]), sigle[k].data_fonte, k),
+    )
     return frasi[:2], DaCitare(prova=scelta, motivo=frase("da_citare_riserva", lingua))

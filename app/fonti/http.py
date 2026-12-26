@@ -40,6 +40,10 @@ LIMITI: dict[str, tuple[float, int, int]] = {
 class ErroreFonte(Exception):
     """La fonte non ha risposto come doveva, dopo le riprove."""
 
+    def __init__(self, messaggio: str = "", costo_ignoto: bool = False) -> None:
+        super().__init__(messaggio)
+        self.costo_ignoto = costo_ignoto
+
 
 class NonCercato(Exception):
     """La richiesta non è partita: budget o fermata."""
@@ -143,8 +147,12 @@ class ClienteFonti:
             raise NonCercato(esito.motivo)
         try:
             dati = await self._scarica(fonte, url, parametri, formato, limite)
-        except ErroreFonte:
-            await self.registro.rilascia(voce)
+        except ErroreFonte as errore:
+            # Senza una risposta chiara non si sa se la lettura è stata pagata.
+            if errore.costo_ignoto and costo:
+                await self.registro.chiudi_sconosciuta(voce)
+            else:
+                await self.registro.rilascia(voce)
             raise
         except BaseException:
             if fonte == "openalex":  # le altre fonti sono gratuite: il costo si conosce, è zero
@@ -176,7 +184,7 @@ class ClienteFonti:
     ) -> Any:
         intestazioni, segreti = self._autorizza(fonte, url)
         tentativi = LIMITI[limite][2]
-        motivo = ""
+        motivo, ignoto = "", False
         for n in range(1, tentativi + 1):
             attesa = min(2.0**n, 20.0) * random.uniform(0.5, 1.0)
             async with self._insieme[limite]:
@@ -188,6 +196,7 @@ class ClienteFonti:
                 except httpx.HTTPError as errore:
                     # Solo il tipo: il messaggio potrebbe contenere l'indirizzo con la chiave.
                     motivo = type(errore).__name__
+                    ignoto = ignoto or not isinstance(errore, httpx.ConnectError)
                     r = None
             if r is not None:
                 if r.status_code == 200:
@@ -199,6 +208,7 @@ class ClienteFonti:
                         motivo = "risposta illeggibile"
                 else:
                     motivo = f"HTTP {r.status_code}"
+                    ignoto = ignoto or r.status_code >= 500
                     if r.status_code == 429 and "daily_budget" in r.text:
                         raise ErroreFonte(f"{fonte}: quota giornaliera finita")
                     if r.status_code not in DA_RIPROVARE:
@@ -207,7 +217,7 @@ class ClienteFonti:
                         attesa = min(float(r.headers["Retry-After"]), ATTESA_MASSIMA)
             if n < tentativi:
                 await self._dormi(attesa)
-        raise ErroreFonte(f"{fonte}: {motivo}")
+        raise ErroreFonte(f"{fonte}: {motivo}", costo_ignoto=ignoto)
 
     def _autorizza(self, fonte: str, url: str) -> tuple[dict[str, str], dict[str, str]]:
         if fonte != "openalex" or not self.chiave_openalex:

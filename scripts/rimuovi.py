@@ -10,7 +10,7 @@ import asyncio
 
 from app.config import Config
 from app.db import Database
-from app.privacy import rimuovi
+from app.privacy import RicercaInCorso, rimuovi
 
 
 async def principale(x: argparse.Namespace) -> None:
@@ -22,6 +22,11 @@ async def principale(x: argparse.Namespace) -> None:
         )
         print("Removed:", ", ".join(f"{v} {k}" for k, v in conti.items()))
         print("The person is on the exclusion list and will not come back.")
+    except RicercaInCorso:
+        raise SystemExit(
+            "A search is running. The person is already on the exclusion list; stop the search or "
+            "wait for it to end, then run this command again to delete the stored data."
+        ) from None
     finally:
         await db.chiudi()
 

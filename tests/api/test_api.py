@@ -246,11 +246,18 @@ async def test_senza_budget_nel_giorno_niente_ricerche_nuove(sito):
     app.state.sistema.config.limiti["giorno"]["usd"] = 13.0
     rid = await nuova(http)
     await aspetta(http, rid, {"da_confermare"})
-    # La prima tiene impegnati i suoi 12 $: una seconda potrebbe restare a metà.
     corpo = {"titolo": "Altro ruolo", "testo": TESTO, "modo": "completa"}
-    r = await http.post("/api/ricerche", json=corpo)
-    assert r.status_code == 429 and "budget" in r.json()["detail"]
-    assert (await http.post(f"/api/ricerche/{rid}/ferma")).json()["stato"] == "annullata"
+    # Una bozza mai confermata non blocca nessuno: il conto si rifà alla conferma.
+    altra = (await http.post("/api/ricerche", json=corpo)).json()["id"]
+    r = await aspetta(http, altra, {"da_confermare"})
+    db = app.state.sistema.strumenti.db
+    await db.aggiorna_ricerca(rid, stato="in_corso")
+    # Una ricerca in corso tiene impegnati i suoi 12 $: un'altra potrebbe restare a metà.
+    for via, dati in (("", corpo), (f"/{altra}/conferma", {"requisiti": scelti(r)})):
+        no = await http.post(f"/api/ricerche{via}", json=dati)
+        assert no.status_code == 429 and "budget" in no.json()["detail"]
+    assert (await http.get(f"/api/ricerche/{altra}")).json()["stato"] == "da_confermare"
+    await db.aggiorna_ricerca(rid, stato="annullata")
     assert (await http.post("/api/ricerche", json=corpo)).status_code == 201
 
 

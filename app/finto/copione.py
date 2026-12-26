@@ -205,7 +205,7 @@ def _percorso_dopo(dati: dict[str, Any], compito: dict[str, Any]) -> dict[str, A
 
 def _scettico(dati: dict[str, Any], compito: dict[str, Any]) -> dict[str, Any]:
     """Contesta ciò che si regge solo su una prova "preliminary"; chiede ciò che manca."""
-    esiti = {e["requisito"]: e for e in compito["esiti_attuali"]}
+    esiti = {e["requisito"]: e for e in dati["esiti_attuali"]}
     requisiti = {r["id"]: r for r in compito["requisiti"]}
     primo = compito["scambio"] == 1
     pareri, obiezioni, richieste = [], [], []

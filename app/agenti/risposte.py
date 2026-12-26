@@ -10,7 +10,7 @@ from app.agenti.esame import Fascicolo
 from app.agenti.percorso import RispostaPercorsoDopo, percorso_di, prova_storia
 from app.agenti.scettico import IDENTITA, _oggetto
 from app.llm.client import NonSvolto
-from app.modelli import Obiezione, Prova, Risposta
+from app.modelli import Obiezione, Prova, Risposta, Turno
 from app.regole.vietati import temi_vietati
 
 
@@ -18,10 +18,16 @@ async def rispondi(s: Strumenti, f: Fascicolo, scambio: int, nuove: list[Prova])
     aperte = sorted(
         (
             o for o in await s.db.leggi(Obiezione, f.persona.ricerca_id, persona_id=f.persona.id)
-            if o.stato == "aperta" and o.scambio == scambio
+            if o.stato == "aperta" and o.scambio == scambio and o.risposta is None
         ),
         key=lambda o: o.id,
     )
+    # Dopo un'interruzione: ciò che ha già una risposta non si chiede e non si paga di nuovo.
+    if any(
+        t.agente == "competenza" and t.giro == f"dopo-{scambio}" and t.stato == "svolto"
+        for t in await s.db.leggi(Turno, f.persona.ricerca_id, persona_id=f.persona.id)
+    ) and not any(o.verso == "competenza" for o in aperte):
+        nuove = []
     await asyncio.gather(
         _competenza(s, f, scambio, [o for o in aperte if o.verso == "competenza"], nuove),
         _percorso(s, f, scambio, [o for o in aperte if o.verso == "percorso"]),

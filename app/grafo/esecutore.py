@@ -114,7 +114,12 @@ class Esecutore:
         if ricerca is None or ricerca["stato"] != "guasta":
             return False
         stato = "in_corso" if ricerca["confermata"] else "requisiti"
-        await self.s.db.aggiorna_ricerca(ricerca_id, stato=stato, finita=None)
+        # Due clic insieme: riparte una volta sola.
+        if not await self.s.db.esegui(
+            "UPDATE ricerche SET stato=?, finita=NULL WHERE id=? AND stato='guasta'",
+            stato, ricerca_id,
+        ):
+            return False
         self._avvia(ricerca_id)
         return True
 
@@ -136,8 +141,8 @@ class Esecutore:
                 raise
             except Exception as errore:
                 # Solo il tipo dell'errore: il messaggio potrebbe contenere testi delle fonti.
-                log.exception("ricerca %s: guasto %s (prova %d)", ricerca_id,
-                              type(errore).__name__, prova)
+                log.error("ricerca %s: guasto %s (prova %d)", ricerca_id,
+                          type(errore).__name__, prova)
                 if prova > RIPROVE:
                     await self._guasta(ricerca_id, type(errore).__name__)
                     return

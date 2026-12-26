@@ -18,7 +18,7 @@ from app.agenti.unione import calcola_tocchi
 from app.modelli import Lavoro, Persona, Prova, Requisito
 from app.testi import copri_nome, taglia
 
-LAVORI_NEL_FASCICOLO = 8
+LAVORI_NEL_FASCICOLO = 12
 _SIGLA = re.compile(r"\b([LR]\d{1,2})\b(?![-\s]?(?:norm|error))")
 _RIMANDO = re.compile(r"\{\{([^{}]+)\}\}")
 LAVORI_NELLA_STORIA = 25
@@ -71,6 +71,9 @@ class Fascicolo:
     def _copri(self, testo: str) -> str:
         return copri_nome(testo, self.persona.nome)
 
+    def con_nome_coperto(self, x: Lavoro) -> str:
+        return self._copri(testo_coperto(x, x.titolo))
+
     def dati_requisiti(self) -> list[dict[str, Any]]:
         return [
             {"id": self.sigle_r.da_id[r.id], "testo": r.testo, "tipo": r.tipo}
@@ -82,7 +85,7 @@ class Fascicolo:
             {
                 "id": self.sigle_l.da_id[x.id], "tipo": x.fonte, "data": x.data,
                 "in_corso": x.in_corso, "autori": len(x.autori),
-                "firma": posizione_di(self.persona, x),
+                "firma": posizione_di(self.persona, x), **_livello(x),
                 "titolo": self._copri(testo_coperto(x, x.titolo)),
                 "riassunto": self._copri(testo_coperto(x)),
             }
@@ -104,7 +107,8 @@ class Fascicolo:
         return [
             {
                 "id": self.sigle_l.da_id[x.id], "tipo": x.fonte, "data": x.data,
-                "in_corso": x.in_corso, "titolo": self._copri(testo_coperto(x, x.titolo)),
+                "in_corso": x.in_corso, **_livello(x),
+                "titolo": self._copri(testo_coperto(x, x.titolo)),
                 "firma": posizione_di(self.persona, x),
                 "enti": [e.nome for e in self.firma(x).enti],
                 "affiliazioni": [
@@ -155,6 +159,13 @@ async def apri(s: Strumenti, ricerca_id: str, persona_id: str) -> Fascicolo:
         sigle_r=Sigle.per("R", [r.id for r in requisiti]),
         sigle_l=Sigle.per("L", [*(x.id for x in scelti), *altri]),
     )
+
+
+def _livello(x: Lavoro) -> dict[str, str]:
+    """HAL e theses.fr raccolgono solo dottorati; OpenAlex non dice il livello della tesi."""
+    if x.fonte != "tesi":
+        return {}
+    return {"livello_tesi": "non indicato dall'archivio" if x.id.startswith("W") else "dottorato"}
 
 
 def sciogli_rimandi(x: Any, etichette: dict[str, str], lavori: dict[str, Lavoro]) -> Any:

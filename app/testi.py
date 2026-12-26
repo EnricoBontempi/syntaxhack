@@ -12,6 +12,10 @@ _SPAZI = re.compile(r"\s+")
 _NON_PAROLA = re.compile(r"[^a-z0-9]+")
 _DA_IGNORARE = re.compile(r"[\s\"'`´‘’“”„«»‹›\-‐‑‒–—−­]+")
 COPERTO = "[person]"
+PARTICELLE = frozenset(
+    ("de", "la", "del", "della", "delle", "dei", "di", "da", "do", "dos", "das", "du", "le",
+     "van", "von", "der", "den", "ten", "ter", "el", "al", "bin", "y", "e")
+)
 
 
 def testo_da_indice(indice: dict[str, list[int]] | None) -> str:
@@ -82,7 +86,13 @@ def copri_nome(testo: str, nome: str) -> str:
     intero = re.compile(
         rf"\b(?:{alternative})\b(?:[\s,-]+(?:[A-Z]\.\s?)*(?:{alternative})\b)+", re.IGNORECASE
     )
-    testo = intero.sub(COPERTO, testo)
+
+    def copri(m: re.Match[str]) -> str:
+        # "de la" da solo è una frase qualunque, non un nome.
+        parole = normalizza(m[0]).split()
+        return m[0] if all(p in PARTICELLE for p in parole) else COPERTO
+
+    testo = intero.sub(copri, testo)
     cognome = re.escape(max(pezzi[-1:] if "," not in nome else pezzi[:1], key=len))
     return re.sub(rf"\b[A-Z]\.[\s-]?{iniziali}{cognome}\b", COPERTO, testo)
 

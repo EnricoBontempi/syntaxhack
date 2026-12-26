@@ -25,10 +25,10 @@ Decisi costruendo e provando. Dove questa tabella e il resto del documento non c
 | Cambio | Perché |
 |---|---|
 | Le tesi discusse arrivano da OpenAlex e HAL. theses.fr serve solo per quelle in corso, con 60 secondi al massimo | theses.fr risponde circa una volta su tre. HAL non chiede una chiave e dà relatore, ente e riassunto |
-| Ordine: fonti, unione, lettura, scrematura. Haiku legge solo i 60 profili migliori | Leggere migliaia di lavori prima di unirli costa di più e non migliora la scelta |
+| Ordine: fonti, unione, lettura, scrematura. Haiku legge solo i 120 profili migliori | Leggere migliaia di lavori prima di unirli costa di più e non migliora la scelta |
 | Oltre a una ricerca per requisito, una per ogni coppia di requisiti indispensabili | Trova chi unisce due competenze nello stesso lavoro: sono i candidati migliori |
 | Il campo del ruolo vale in ogni interrogazione e in ogni confronto di termini | Alla prima ricerca vera "GPU" e "validation" portavano nella lista persone di altri settori |
-| I 60 profili si scelgono con un peso: requisiti rari, firma principale, competenze insieme nello stesso lavoro, quota di lavori nel campo | Contare i requisiti toccati premiava chi ha molti lavori generici. Il peso non compare nel dossier e non ordina i candidati |
+| I 120 profili si scelgono con un peso: requisiti rari, firma principale, competenze insieme nello stesso lavoro, quota di lavori nel campo | Contare i requisiti toccati premiava chi ha molti lavori generici. Il peso non compare nel dossier e non ordina i candidati |
 | Tesi trovate da un paper, e paper trovati da una tesi, con id o nome. L'attribuzione resta alla regola di unione | Più prove per persona, nessuna unione in più per il solo nome |
 | Unione più prudente: due candidati per la stessa tesi, o due profili di paper con indizi comuni a molti omonimi, restano separati e segnalati | Un'unione certa sbagliata è il difetto più grave |
 | Testo completo da arXiv in HTML, senza chiave. OpenAlex XML quando c'è la chiave | Lo scettico può chiedere prove anche senza chiave |

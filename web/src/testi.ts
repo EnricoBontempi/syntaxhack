@@ -23,7 +23,7 @@ const EN = {
   pareri: {
     confermo: 'Confirmed', contesto: 'Contested', non_posso_stabilirlo: 'Cannot establish',
   } as Record<ValoreParere, string>,
-  non_richiesto: 'Not required', aperto: 'Open', risolto: 'Settled',
+  non_richiesto: 'Not reviewed', aperto: 'Open', risolto: 'Settled',
   azioni: { ritira: 'Withdrawn', corregge: 'Corrected', difende: 'Defended' },
   oggetti: {
     identita: 'Identity', esito: 'Outcome', ruolo: 'Role', fase: 'Career stage',
@@ -111,7 +111,7 @@ const IT: Testi = {
   pareri: {
     confermo: 'Confermo', contesto: 'Contesto', non_posso_stabilirlo: 'Non posso stabilirlo',
   },
-  non_richiesto: 'Non richiesto', aperto: 'Aperto', risolto: 'Risolto',
+  non_richiesto: 'Non riesaminato', aperto: 'Aperto', risolto: 'Risolto',
   azioni: { ritira: 'Ritirato', corregge: 'Corretto', difende: 'Difeso' },
   oggetti: {
     identita: 'Identità', esito: 'Esito', ruolo: 'Ruolo', fase: 'Fase di carriera',

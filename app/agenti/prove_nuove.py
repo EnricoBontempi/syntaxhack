@@ -6,7 +6,7 @@ from app.agenti.estrazione import leggi_riassunti
 from app.fonti.http import Chi
 from app.fonti.strumenti import Compito, esegui
 from app.fonti.testo_completo import Testo, apri, disponibile, paragrafi_utili
-from app.modelli import Lavoro, Prova, Requisito, Richiesta
+from app.modelli import Lavoro, Prova, Requisito, Richiesta, StatoRequisito
 from app.regole.esiti import diretta, posizione
 from app.testi import termini_presenti
 
@@ -20,7 +20,10 @@ async def cerca(s: Strumenti, f: Fascicolo, scambio: int) -> list[Prova]:
     ]
     nuove: list[Prova] = []
     for q in richieste:
-        nuove += await _una(s, f, q)
+        if q.stato != "non_cercato" or q.motivo:  # già conclusa prima di un'interruzione
+            nuove += await s.db.leggi_molti(Prova, f.persona.ricerca_id, q.prove)
+        else:
+            nuove += await _una(s, f, q)
     return nuove
 
 
@@ -52,9 +55,18 @@ async def _una(s: Strumenti, f: Fascicolo, q: Richiesta) -> list[Prova]:
     elif errore:
         q.stato = "non_cercato" if errore == "non_cercato" else "errore"
         q.motivo = errore
+    elif cercato:
+        q.stato, q.motivo = "non_trovato", ""
     else:
-        # Nessun altro lavoro da leggere: la ricerca nei dati raccolti è comunque riuscita.
-        q.stato, q.motivo = "non_trovato", "" if cercato else "nessun_altro_lavoro"
+        # Nessun altro lavoro da leggere: vale solo se quella fonte aveva risposto (R8).
+        generale = next(
+            (x for x in await s.db.leggi(StatoRequisito, f.persona.ricerca_id)
+             if x.fonte == q.fonte and x.requisito_id == q.requisito_id), None,
+        )
+        if generale and generale.stato in ("errore", "non_cercato"):
+            q.stato, q.motivo = generale.stato, generale.motivo or generale.stato
+        else:
+            q.stato, q.motivo = "non_trovato", "nessun_altro_lavoro"
     q.prove = [p.id for p in prove]
     await s.db.salva(prove, q)
     await s.db.evento(
@@ -76,8 +88,9 @@ async def _nei_riassunti(
     if letti.motivo and not letti.letti:
         return [], _codice(letti.motivo), False
     prove = [crea_prova(f.persona, f.lavori[i], e, q.requisito_id) for i, _, e in letti.estratti]
-    note = {(p.lavoro_id, p.estratto) for p in f.prove}
-    return [p for p in prove if (p.lavoro_id, p.estratto) not in note][:ESTRATTI], "", True
+    note = {(p.lavoro_id, p.estratto, p.requisito_id) for p in f.prove}
+    nuove = [p for p in prove if (p.lavoro_id, p.estratto, p.requisito_id) not in note]
+    return nuove[:ESTRATTI], "", True
 
 
 async def _nei_testi(

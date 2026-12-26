@@ -21,7 +21,7 @@ from app.privacy import Esclusi
 from app.regole.esiti import diretta
 from app.unione.regole import unisci, unisci_versioni
 
-PROFILI_LETTI = 60
+PROFILI_LETTI = 120
 TESI_DA_COMPLETARE = 150
 AUTORI_DA_COMPLETARE = 200
 
@@ -59,19 +59,30 @@ async def unisci_profili(s: Strumenti, ricerca_id: str) -> dict[str, Any]:
         s, ricerca_id, list(dict.fromkeys(autori))[:AUTORI_DA_COMPLETARE]
     )
 
-    lavori = await s.db.leggi(Lavoro, ricerca_id)
-    cambiati, tolti = unisci_versioni(lavori)
-    if tolti:
-        await s.db.salva(cambiati)
-        await s.db.togli(Lavoro, ricerca_id, tolti)
-        lavori = await s.db.leggi(Lavoro, ricerca_id)
-    persone, unioni = unisci(ricerca_id, lavori, forzati)
     esclusi = await Esclusi.carica(s.db)
-    persone = [p for p in persone if not esclusi.comprende(p)]
+    lingua = await lingua_di(s, ricerca_id)
+
+    async def unisci_e_scegli() -> tuple[list[Persona], list[Unione], list[Persona]]:
+        lavori = await s.db.leggi(Lavoro, ricerca_id)
+        cambiati, tolti = unisci_versioni(lavori)
+        if tolti:
+            await s.db.salva(cambiati)
+            await s.db.togli(Lavoro, ricerca_id, tolti)
+            lavori = await s.db.leggi(Lavoro, ricerca_id)
+        if puliti := esclusi.togli_dai_lavori(lavori):
+            await s.db.salva(puliti)
+            lavori = await s.db.leggi(Lavoro, ricerca_id)
+        persone, unioni = unisci(ricerca_id, lavori, forzati)
+        persone = [p for p in persone if not esclusi.comprende(p)]
+        for i in (i for u in unioni for i in u.indizi):
+            if esclusi.cita(f"{i.a} | {i.b}"):
+                i.a = i.b = "[removed]"
+        return persone, unioni, seleziona(persone, lavori, requisiti, lingua, PROFILI_LETTI)
+
+    persone, unioni, scelti = await unisci_e_scegli()
+    if await fonte_paper.storia_intera(s, ricerca_id, scelti):
+        persone, unioni, scelti = await unisci_e_scegli()
     tenute = {p.id for p in persone}
-    scelti = seleziona(
-        persone, lavori, requisiti, await lingua_di(s, ricerca_id), PROFILI_LETTI
-    )
     await s.db.salva(persone, [u for u in unioni if u.persona_id in tenute])
     esiti = [u.esito for u in unioni if u.persona_id in tenute]
     numeri = {
@@ -154,7 +165,10 @@ def affinita(
     insieme, primi = 0.0, 0
     for i in p.firme:
         x = lavori[i]
-        valore = VALORE_FIRMA.get(posizione_di(p, x), 0.3) * (1.0 if recente(x.data) else 0.6)
+        firma = posizione_di(p, x)
+        # Il secondo autore di solito ha fatto molto del lavoro: per leggerlo vale più degli altri.
+        valore = VALORE_FIRMA.get(firma, 0.5 if p.firme[i] == 1 else 0.3)
+        valore *= 1.0 if recente(x.data) else 0.6
         suoi = tocchi[i] & pesi.keys()
         for r in suoi:
             migliore[r] = max(migliore[r], valore)
@@ -169,3 +183,18 @@ def affinita(
 
 async def unioni_di(s: Strumenti, persona: Persona) -> list[Unione]:
     return await s.db.leggi(Unione, persona.ricerca_id, persona_id=persona.id)
+
+
+async def tesi_possibili(s: Strumenti, persona: Persona) -> list[Lavoro]:
+    """Tesi forse della stessa persona, non unite: si dicono, non si usano come prova."""
+    if any(i.startswith("tesi:") for i in persona.profili):
+        return []
+    ids = {
+        u.profilo_b.removeprefix("tesi:") for u in await unioni_di(s, persona)
+        if u.esito == "separati" and u.segnalata and u.nota != "orcid_diversi"
+        and u.profilo_b.startswith("tesi:")
+    }
+    trovate = await s.db.leggi_molti(Lavoro, persona.ricerca_id, sorted(ids))
+    stesso = [x for x in trovate if x.autori[0].id_autore in persona.profili]
+    # Con molti omonimi l'elenco non aiuterebbe nessuno.
+    return (stesso or (trovate if len(trovate) == 1 else []))[:2]

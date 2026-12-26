@@ -40,7 +40,11 @@ def oggi() -> date:
 
 
 def recente(data: str, anni: int = ANNI_RECENTI) -> bool:
-    return int(data[:4]) > oggi().year - anni
+    """Se l'archivio sa solo l'anno (1 gennaio), vale tutto l'anno."""
+    ora = oggi()
+    if len(data) < 10 or data.endswith("-01-01"):
+        return int(data[:4]) >= ora.year - anni
+    return data >= f"{ora.year - anni}{ora.isoformat()[4:]}"
 
 
 def testo_lavoro(lavoro: Lavoro) -> str:

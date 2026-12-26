@@ -196,7 +196,8 @@ async def test_scambi_mai_piu_di_due_e_disaccordo_prudente(crea):
         if d.agente == "scettico":
             compito = json.loads(d.compito.split("\n\nLa risposta")[0])
             primo = compito["requisiti"][0]["id"]
-            esito = next(e["esito"] for e in compito["esiti_attuali"] if e["requisito"] == primo)
+            dati = json.loads(d.dati.removeprefix("<dati>\n").removesuffix("\n</dati>"))
+            esito = next(e["esito"] for e in dati["esiti_attuali"] if e["requisito"] == primo)
             r["richieste"] = []
             for c in r["chiusure"]:
                 c["risolta"] = False

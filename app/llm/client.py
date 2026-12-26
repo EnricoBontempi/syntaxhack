@@ -6,6 +6,7 @@ Riscritto da zero a partire dall'idea di Lazarus (structured.py), licenza MIT.
 
 import asyncio
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, TypeVar
@@ -56,7 +57,8 @@ def istruzioni(agente: str) -> str:
 def _blocco_dati(dati: Any) -> str:
     testo = dati if isinstance(dati, str) else json_canonico(dati)
     # Un testo esterno non può chiudere il blocco dei dati.
-    return "<dati>\n" + testo.replace("</dati", "<\\/dati") + "\n</dati>"
+    testo = re.sub(r"<\s*/\s*(dati)", r"<\\/\1", testo, flags=re.IGNORECASE)
+    return "<dati>\n" + testo + "\n</dati>"
 
 
 class ClienteModelli:

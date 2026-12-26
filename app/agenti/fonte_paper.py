@@ -8,7 +8,7 @@ from app.agenti.fonte_comune import fondi, salva_stati
 from app.fonti.http import Chi
 from app.fonti.openalex import MASSIMO_AUTORI
 from app.fonti.strumenti import Compito, esegui
-from app.modelli import Lavoro
+from app.modelli import Lavoro, Persona
 
 AUTORI_DA_APPROFONDIRE = 200
 AUTORI_PER_RICHIESTA = 10
@@ -75,16 +75,18 @@ async def cerca(s: Strumenti, ricerca_id: str) -> dict[str, str]:
     return await salva_stati(s, ricerca_id, "paper", requisiti, esiti, lavori.values())
 
 
-async def lavori_degli_autori(s: Strumenti, chi: Chi, autori: list[str]) -> list[Lavoro]:
+async def lavori_degli_autori(
+    s: Strumenti, chi: Chi, autori: list[str], per_volta: int = AUTORI_PER_RICHIESTA
+) -> list[Lavoro]:
     esiti = await esegui(
         [
             Compito(
                 f"{i:04d}",
-                lambda blocco=autori[i : i + AUTORI_PER_RICHIESTA]: s.openalex.lavori_di(
+                lambda blocco=autori[i : i + per_volta]: s.openalex.lavori_di(
                     chi, "paper", blocco
                 ),
             )
-            for i in range(0, len(autori), AUTORI_PER_RICHIESTA)
+            for i in range(0, len(autori), per_volta)
         ]
     )
     return [
@@ -120,6 +122,17 @@ async def completa(s: Strumenti, ricerca_id: str, tesi: list[Lavoro]) -> list[st
         if a.id_autore and _stesso_nome(a.nome, next(t for t in senza if t.id == e.id))
     ]
     return list(dict.fromkeys([*ids, *per_nome]))
+
+
+async def storia_intera(s: Strumenti, ricerca_id: str, persone: list[Persona]) -> int:
+    """Tutti i paper di chi verrà letto: una risposta con molti autori si ferma ai più recenti
+    e perde gli anni che collegano un paper alla tesi."""
+    ids = list(dict.fromkeys(i for p in persone for i in p.profili if i.startswith("A")))
+    trovati = await lavori_degli_autori(s, Chi(ricerca_id, "fonte_paper"), ids, 2)
+    noti = {x.id for x in await s.db.leggi(Lavoro, ricerca_id)}
+    nuovi = {x.id: x for x in trovati if x.id not in noti}
+    await s.db.salva(nuovi.values())
+    return len(nuovi)
 
 
 def _stesso_nome(nome: str, tesi: Lavoro) -> bool:

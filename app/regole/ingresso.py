@@ -18,6 +18,7 @@ class Valutazione:
     dubbio_identita: bool
     dubbi_aperti: int = 0
     esclusa: bool = False
+    firme_principali: int = 0  # lavori a firma principale tra le prove degli indispensabili
     secondari: dict[str, ValoreEsito | None] = field(default_factory=dict)
 
     @property
@@ -42,12 +43,13 @@ def motivo_di_esclusione(v: Valutazione) -> Motivo:
 
 
 def ordina(valutazioni: list[Valutazione]) -> list[tuple[int, Valutazione]]:
-    """Posto in classifica e persona. A parità di regola il posto è lo stesso."""
+    """Posto in classifica e persona. A parità di regola il posto è lo stesso:
+    dentro il pari, prima chi ha più lavori a firma principale tra le prove."""
 
     def chiave(v: Valutazione) -> tuple[int, int, int]:
         return (-v.dimostrati, -v.parziali, v.dubbi_aperti)
 
-    in_fila = sorted(valutazioni, key=lambda v: (*chiave(v), v.persona_id))
+    in_fila = sorted(valutazioni, key=lambda v: (*chiave(v), -v.firme_principali, v.persona_id))
     risultato: list[tuple[int, Valutazione]] = []
     for i, v in enumerate(in_fila):
         pari = i > 0 and chiave(in_fila[i - 1]) == chiave(v)

@@ -9,7 +9,6 @@ from typing import Literal
 
 Tema = Literal["eta", "salute", "origine", "famiglia", "opinioni"]
 
-_GRADI = r"(?!\s*(?:°|k\b|c\b|%|bar|pa|hz|ms|mm|m\b|kw|mw|db|people|persone|employees))"
 _ESPRESSIONI: dict[Tema, list[str]] = {
     "eta": [
         r"\b(?:et[àa]|age)\s+(?:massima|minima|compresa|inferiore|superiore|limit|range|between|"
@@ -18,7 +17,9 @@ _ESPRESSIONI: dict[Tema, list[str]] = {
         r"\b(?:under|below|over|younger than|older than|sotto i|sopra i|meno di|non oltre i|"
         r"entro i|max|massimo)\s+\d{2}\s*(?:years?\s+(?:old|of age)|anni(?:\s+di\s+et[àa])?"
         r"(?!\s+(?:di\s+)?(?:esperienza|experience)))",
-        rf"\b(?:under|over)[\s-]\d{{2}}\b{_GRADI}(?!\s*(?:years?|anni))",
+        # "Under 35" chiude la frase o precede le persone; "over 40 test cases" è un conteggio.
+        r"\b(?:under|over)[\s-](?:2[5-9]|[3-6]\d)s?\b(?=\s*(?:$|[.,;:!)]|only\b|solo\b|prefer|"
+        r"candidat|applicant))",
         r"\b\d{2}\s*(?:years?\s+old|years?\s+of\s+age|anni\s+di\s+et[àa])\b",
         r"\b(?:candidat\w+|person\w*|ricercator\w+|ingegner\w+|engineer|researcher)\s+"
         r"(?:giovan\w+|young)\b",
@@ -30,10 +31,14 @@ _ESPRESSIONI: dict[Tema, list[str]] = {
     ],
     "salute": [
         r"\b(?:sana? e robusta|buona salute|ottima salute|good health|excellent health|"
-        r"physically fit|in salute|stato di salute|health (?:status|condition)|medical history)\b",
+        r"physically fit|in salute|stato di salute|medical history)\b",
+        r"\bhealth (?:status|conditions?)\b(?!\s+(?:monitor|assess|diagnos|indicator|index|indices|"
+        r"estimat|evaluat|predict|of\b(?!\s+(?:the\s+)?(?:candidate|person|applicant))))",
         r"\b(?:no|without|senza|nessuna?)\s+(?:\w+\s+)?(?:disabilit\w+|disabilities|malatti\w+|"
         r"patologi\w+|illness\w*|medical conditions?|handicap)\b",
-        r"\b(?:disabled|disabile|disabili|pregnan\w+|incinta|gravidanza)\b",
+        r"\b(?:candidat\w*|persons?|people|applicants?|workers?)\b[^.]{0,30}\bdisabled\b",
+        r"\b(?:non-disabled|disabled (?:candidat\w*|persons?|people|applicants?|workers?))\b",
+        r"\b(?:disabile|disabili|pregnan\w+|incinta|gravidanza)\b",
     ],
     "origine": [
         r"\b(?:nazionalit[àa]|cittadinanza|nationality|citizenship|ethnicit\w+|etnia|"
@@ -55,7 +60,9 @@ _ESPRESSIONI: dict[Tema, list[str]] = {
     ],
     "opinioni": [
         r"\b(?:religion\w*|religios\w+|religious|cristian[oaie]|christian (?:faith|values)|"
-        r"cattolic\w+|catholic|musulman\w+|muslim|jewish|ebre[oai]|atheist)\b",
+        r"musulman\w+|ebre[oai]|atheist)\b",
+        r"(?<!universita )(?<!università )(?<!istituto )\bcattolic\w+",
+        r"\b(?:catholic|muslim|jewish)\b(?!\s+(?:univers|college|institut|school|hospital))",
         r"\b(?:opinion[ei] politic\w+|orientamento politico|political (?:views?|opinions?|"
         r"affiliation|orientation)|union member\w*|iscrizion\w+ al sindacato|sindacalizzat\w+)\b",
         r"\b(?:orientamento sessuale|sexual orientation)\b",

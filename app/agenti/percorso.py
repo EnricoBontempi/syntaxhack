@@ -7,6 +7,8 @@ from pydantic import Field
 
 from app.agenti.base import Strumenti, crea_prova, oggi
 from app.agenti.esame import Fascicolo
+from app.agenti.unione import tesi_possibili
+from app.fonti.openalex import primo_anno
 from app.frasi import frase
 from app.ids import id_stabile
 from app.llm.client import NonSvolto
@@ -91,7 +93,11 @@ def indizi_mobilita(f: Fascicolo) -> list[tuple[str, str, Prova]]:
         ultimo, prima = con_ente[0], con_ente[1]
         nomi_ultimo = {e.id or e.nome: e.nome for e in f.firma(ultimo).enti if e.nome}
         nomi_prima = {e.id or e.nome: e.nome for e in f.firma(prima).enti if e.nome}
-        if not set(nomi_ultimo) & set(nomi_prima) and ultimo.data > prima.data:
+        # Chi ha due affiliazioni ne alterna una e l'altra: un cambio è un ente mai visto prima.
+        gia_visti = {
+            e.id or e.nome for x in con_ente[1:] if x.data < ultimo.data for e in f.firma(x).enti
+        }
+        if not set(nomi_ultimo) & (set(nomi_prima) | gia_visti) and ultimo.data > prima.data:
             testo = frase(
                 "cambio_ente", f.lingua, a=next(iter(nomi_prima.values())),
                 da=data_leggibile(prima.data), b=next(iter(nomi_ultimo.values())),
@@ -135,8 +141,18 @@ async def esamina(s: Strumenti, f: Fascicolo) -> bool:
 
     esito = await s.modelli.chiedi(
         ricerca_id=f.persona.ricerca_id, persona_id=f.persona.id, agente="percorso", giro="1",
-        dati={"storia": storia},
-        compito={"lingua": f.nome_lingua, "oggi": oggi().isoformat()},
+        dati={
+            "storia": storia,
+            "tesi_non_unite": [
+                {"titolo": f.con_nome_coperto(x), "anno": x.data[:4],
+                 "enti": [e.nome for e in x.autori[0].enti]}
+                for x in await tesi_possibili(s, f.persona)
+            ],
+        },
+        compito={
+            "lingua": f.nome_lingua, "oggi": oggi().isoformat(),
+            "lavori_cercati_dal": str(primo_anno()),
+        },
         schema=RispostaPercorso, controlla=controlla,
     )
     if isinstance(esito, NonSvolto):

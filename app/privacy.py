@@ -2,17 +2,19 @@
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from app.db import TABELLE, Database, adesso
 from app.ids import id_stabile
-from app.modelli import Persona
+from app.modelli import Autore, Lavoro, Persona
 from app.testi import normalizza
 from app.unione.nomi import compatibili
 
 GIORNI = 90
+TOLTO = "[removed]"
 log = logging.getLogger("talent_dossier.privacy")
 
 
@@ -52,6 +54,39 @@ class Esclusi:
                 return True
         return False
 
+    def cita(self, testo: str) -> bool:
+        return any(_cita(testo, _firme(v.nome)) for v in self.voci)
+
+    def togli_dai_lavori(self, lavori: list[Lavoro]) -> list[Lavoro]:
+        """Una nuova ricerca può ritrovare la persona come coautrice o relatrice: il suo nome
+        esce subito, e il posto tra le firme resta. Restituisce solo i lavori cambiati."""
+        cambiati = []
+        for x in lavori if self.voci else []:
+            suoi = [i for i, a in enumerate(x.autori) if self._firma(a)]
+            relatori = [r for r in x.relatori if not self.cita(r)]
+            testo = "" if self.cita(x.testo) else x.testo
+            if suoi or len(relatori) != len(x.relatori) or testo != x.testo:
+                autori = [
+                    Autore(nome=TOLTO, posizione=a.posizione) if i in suoi else a
+                    for i, a in enumerate(x.autori)
+                ]
+                cambiati.append(x.model_copy(
+                    update={"autori": autori, "relatori": relatori, "testo": testo}
+                ))
+        return cambiati
+
+    def _firma(self, a: Autore) -> bool:
+        enti = {normalizza(e.nome) for e in a.enti if e.nome}
+        return any(
+            (v.orcid and v.orcid == a.orcid) or (a.id_autore and a.id_autore in v.id_autori)
+            or (compatibili(v.nome, a.nome) and (not v.enti or not enti or v.enti & enti))
+            for v in self.voci
+        )
+
+
+class RicercaInCorso(Exception):
+    """La persona è in una ricerca che sta scrivendo i suoi dati."""
+
 
 async def escludi(
     db: Database, nome: str, *, id_autori: list[str] | None = None, orcid: str = "",
@@ -86,10 +121,16 @@ async def rimuovi(
     db: Database, cartella: Path, nome: str, *, id_autori: list[str] | None = None,
     orcid: str = "", enti: list[str] | None = None,
 ) -> dict[str, int]:
-    """Cancella la persona ovunque e impedisce che torni. Va eseguito anche se non è presente."""
+    """Cancella la persona ovunque e impedisce che torni. Va eseguito anche se non è presente.
+
+    Con una ricerca in corso la esclude subito, ma cancella solo quando la ricerca è finita:
+    altrimenti i dati tornerebbero a metà.
+    """
     id_autori = list(id_autori or [])
     await escludi(db, nome, id_autori=id_autori, orcid=orcid, enti=enti)
     esclusi = await Esclusi.carica(db)
+    if await db.righe("SELECT id FROM ricerche WHERE stato IN ('requisiti','in_corso')"):
+        raise RicercaInCorso
     conti = {"persone": 0, "dossier": 0, "righe": 0, "file": 0}
     toccate: list[tuple[str, str]] = []
     lavori_suoi: dict[str, set[str]] = {}
@@ -98,7 +139,11 @@ async def rimuovi(
         if esclusi.comprende(p):
             toccate.append((p.ricerca_id, p.id))
             lavori_suoi.setdefault(p.ricerca_id, set()).update(p.firme, p.lavori_dubbi)
+            id_autori += [i for i in p.profili if i.startswith("A")]
     firme = _firme(nome)
+    # Nelle risposte delle fonti il nome può essere scritto in altri modi: valgono i codici.
+    trovati = [re.escape(i) for i in {*id_autori, orcid.rsplit("/", 1)[-1]} if i]
+    codici = re.compile(rf"\b(?:{'|'.join(trovati)})\b") if trovati else None
     async with db.transazione() as conn:
         for ricerca_id, persona_id in toccate:
             conti["persone"] += 1
@@ -122,10 +167,23 @@ async def rimuovi(
         # Tutto ciò che ancora cita il nome: lavori, risposte dei modelli, cache delle fonti.
         for tabella in ("lavori", "risposte_modello", "cache_http"):
             async with conn.execute(f"SELECT rowid, dati FROM {tabella}") as cursore:
-                da_togliere = [r[0] async for r in cursore if _cita(r[1], firme)]
+                da_togliere = [
+                    r[0] async for r in cursore
+                    if _cita(r[1], firme) or (codici and codici.search(r[1]))
+                ]
             for rowid in da_togliere:
                 await conn.execute(f"DELETE FROM {tabella} WHERE rowid=?", (rowid,))
             conti["righe"] += len(da_togliere)
+        # Le altre persone restano, senza le parti che citano il nome (coautori, relatori).
+        for tabella in sorted(set(TABELLE.values()) - {"lavori", "persone", "requisiti"}):
+            async with conn.execute(f"SELECT rowid, dati FROM {tabella}") as cursore:
+                citano = [(r[0], r[1]) async for r in cursore if _cita(r[1], firme)]
+            for rowid, dati in citano:
+                await conn.execute(
+                    f"UPDATE {tabella} SET dati=? WHERE rowid=?",
+                    (json.dumps(_senza_nome(json.loads(dati), firme), ensure_ascii=False), rowid),
+                )
+            conti["righe"] += len(citano)
         async with conn.execute("SELECT ricerca_id, dati FROM dossier") as cursore:
             dossier = [(r[0], json.loads(r[1])) async for r in cursore]
         for ricerca_id, d in dossier:
@@ -134,7 +192,9 @@ async def rimuovi(
                 p for p in d.get("persone", [])
                 if p["id"] not in via and not _cita(p["nome"], firme)
             ]
-            if len(tenute) != len(d.get("persone", [])) or _cita(json.dumps(d), firme):
+            if len(tenute) != len(d.get("persone", [])) or _cita(
+                json.dumps(d, ensure_ascii=False), firme
+            ):
                 d["persone"] = [
                     p for p in tenute if not _cita(json.dumps(p, ensure_ascii=False), firme)
                 ] + [
@@ -164,7 +224,7 @@ def _senza_nome(persona: dict, firme: set[str]) -> dict:
             return {k: pulisci(v) for k, v in x.items()}
         if isinstance(x, list):
             return [pulisci(v) for v in x if not (isinstance(v, str) and _cita(v, firme))]
-        return "[removed]" if isinstance(x, str) and _cita(x, firme) else x
+        return TOLTO if isinstance(x, str) and _cita(x, firme) else x
 
     return pulisci(persona)
 

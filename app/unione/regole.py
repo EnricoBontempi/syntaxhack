@@ -5,6 +5,7 @@ Probabile: nome compatibile e almeno due indizi, di cui almeno uno tra "ente" e
 "coautori o relatore". Tema e anni da soli non bastano mai.
 """
 
+import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -18,6 +19,9 @@ from app.unione.nomi import compatibili, da_mostrare, per_esteso, scomponi
 
 FORTI = {"ente", "coautori_o_relatore"}
 LAVORI_PER_CHI_NON_E_PRIMO = 3
+_PROPRI = re.compile(
+    r"\b(?:papers?|publications?|articles?|appended|pubblicazioni|articoli|publiés?)\b", re.I
+)
 
 
 @dataclass
@@ -97,7 +101,7 @@ def unisci_versioni(lavori: Iterable[Lavoro]) -> tuple[list[Lavoro], set[str]]:
     cambiati: list[Lavoro] = []
     tolti: set[str] = set()
     for gruppo in gruppi.values():
-        resta = sorted(gruppo, key=lambda x: (_preprint(x), not x.testo, -_giorno(x), x.id))
+        resta = sorted(gruppo, key=lambda x: (not x.testo, _preprint(x), -_giorno(x), x.id))
         while resta:
             tenuto = resta.pop(0)
             uguali = [
@@ -269,13 +273,21 @@ def confronta(a: Profilo, b: Profilo, tema_escluso: str = "") -> Confronto:
     """`a` è la tesi, se ce n'è una."""
     if not compatibili(a.nome, b.nome):
         return Confronto("separati", [])
+    if any(b.firme.get(i, n) != n for i, n in a.firme.items()):
+        return Confronto("separati", [])  # due firme dello stesso lavoro sono due persone
     if comuni := sorted(a.orcid & b.orcid):
         return Confronto("certa", [Indizio(tipo="orcid", a=comuni[0], b=comuni[0])])
     if a.orcid and b.orcid:
         return Confronto("separati", [], True, "orcid_diversi")
-    if citato := _citato(a, b):
-        return Confronto("certa", [citato])
     indizi = [i for i in (_enti_vicini(a, b), _coautori(a, b)) if i]
+    if citato := _citato(a, b):
+        # Il titolo e un nome compatibile non bastano: potrebbe essere la tesi di un collega.
+        # Serve che la tesi lo dica proprio ("papers", "based on") o un indizio forte.
+        come_proprio = any(_PROPRI.search(x.testo) for p in (a, b) if p.tipo == "tesi"
+                           for x in p.lavori.values())
+        if (indizi or come_proprio) and per_esteso(a.nome, b.nome):
+            return Confronto("certa", [citato])
+        indizi.append(citato)
     if temi := sorted((a.temi & b.temi) - {tema_escluso}):
         indizi.append(Indizio(tipo="tema", a=temi[0], b=temi[0]))
     if anni := _anni(a, b):
@@ -288,7 +300,7 @@ def confronta(a: Profilo, b: Profilo, tema_escluso: str = "") -> Confronto:
     # Più prudenti del minimo: con le sole iniziali, o tra due profili di paper dello stesso
     # ente, gli omonimi sono frequenti. Serve anche una persona in comune.
     if "coautori_o_relatore" not in tipi and (
-        a.tipo == b.tipo == "paper" or not per_esteso(a.nome, b.nome)
+        a.tipo == b.tipo == "paper" or (not citato and not per_esteso(a.nome, b.nome))
     ):
         return Confronto("separati", indizi, True, "omonimia_possibile")
     return Confronto("probabile", indizi)
@@ -312,7 +324,9 @@ def _enti_nel_tempo(p: Profilo) -> list[PeriodoEnte]:
             if chiave in periodi:
                 periodi[chiave].al = x.data
             else:
-                periodi[chiave] = PeriodoEnte(id=e.id, nome=e.nome, dal=x.data, al=x.data)
+                periodi[chiave] = PeriodoEnte(
+                    id=e.id, nome=e.nome, paese=e.paese, dal=x.data, al=x.data
+                )
     return sorted(periodi.values(), key=lambda e: e.al, reverse=True)
 
 
@@ -375,6 +389,14 @@ def unisci(
         scelta = certe[0] if len(certe) == 1 else None
         if not certe and len(probabili) == 1:
             scelta = probabili[0]
+        if scelta and any(
+            t.orcid and altra.orcid and not t.orcid & altra.orcid
+            for altra, _ in aggiunte[scelta[0]]
+        ):
+            n, c = scelta
+            sole.append((t, [(uniti[n][0], Confronto("separati", c.indizi, True,
+                                                     "orcid_diversi"))]))
+            continue
         if scelta:
             aggiunte[scelta[0]].append((t, scelta[1]))
             continue
@@ -438,4 +460,5 @@ def unisci(
         pid = crea(t, [t.id])
         for altro, c in note:
             registra(pid, t, altro, c)
+            registra(di_chi[altro.id], altro, t, c)  # il dubbio si vede da entrambe le parti
     return persone, unioni

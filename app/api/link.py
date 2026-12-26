@@ -1,6 +1,8 @@
 """Controlla se un link si apre ancora. Per i DOI chiede al registro, che risponde sempre."""
 
+import asyncio
 import ipaddress
+import re
 import time
 from typing import Literal
 from urllib.parse import quote, urlsplit
@@ -32,7 +34,7 @@ class ControlloLink:
 
     async def _chiedi(self, url: str) -> Stato:
         parti = urlsplit(url)
-        if parti.scheme not in ("http", "https") or not _pubblico(parti.hostname or ""):
+        if parti.scheme not in ("http", "https") or not await _pubblico(parti.hostname or ""):
             return "da_verificare"
         doi = parti.hostname == "doi.org"
         if doi:
@@ -48,10 +50,13 @@ class ControlloLink:
         return "attivo" if codice < 400 else "da_verificare"
 
 
-def _pubblico(host: str) -> bool:
+async def _pubblico(host: str) -> bool:
+    """Tutti gli indirizzi dell'host devono essere pubblici, anche scritti come 127.1 o 0x7f.1."""
     if host.endswith((".invalid", ".local", ".internal")) or "." not in host:
         return False
     try:
-        return ipaddress.ip_address(host).is_global
-    except ValueError:
-        return True
+        trovati = await asyncio.get_running_loop().getaddrinfo(host, None)
+    except OSError:
+        # Dietro un proxy i nomi li risolve il proxy; un indirizzo scritto in cifre no.
+        return not re.fullmatch(r"[0-9a-fx.:]+", host, re.IGNORECASE)
+    return all(ipaddress.ip_address(x[4][0].split("%")[0]).is_global for x in trovati)

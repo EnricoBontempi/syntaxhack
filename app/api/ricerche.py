@@ -72,26 +72,32 @@ async def elenco(ruolo: Accesso, s: Uso) -> dict[str, Any]:
 
 
 async def _impegnato(s: Sistema) -> float:
-    """Quanto possono ancora spendere le ricerche in corso."""
+    """Quanto possono ancora spendere le ricerche in corso.
+
+    Chi aspetta la conferma non impegna nulla: potrebbe non arrivare mai. Il conto si rifà lì.
+    """
     totale = 0.0
     for r in await s.strumenti.db.righe(
-        "SELECT id, modo FROM ricerche WHERE stato IN ('requisiti','da_confermare','in_corso')"
+        "SELECT id, modo FROM ricerche WHERE stato IN ('requisiti','in_corso')"
     ):
         speso = (await s.strumenti.registro.riepilogo(r["id"]))["speso_usd"]
         totale += max(s.config.limiti["ricerca"][r["modo"]]["usd"] - speso, 0.0)
     return totale
 
 
-@rotte.post("", status_code=201)
-async def nuova(corpo: NuovaRicerca, ruolo: Accesso, s: Uso) -> dict[str, str]:
-    modo = "demo" if ruolo == "demo" else corpo.modo
-    tetto = s.config.limiti["ricerca"][modo]["usd"]
-    if await s.strumenti.registro.resto_del_giorno() - await _impegnato(s) < tetto:
+async def _serve_budget(s: Sistema, usd: float) -> None:
+    if await s.strumenti.registro.resto_del_giorno() - await _impegnato(s) < usd:
         raise HTTPException(
             429,
             "Today's budget is used up or reserved by running searches. New searches open again "
             "tomorrow; finished dossiers stay available.",
         )
+
+
+@rotte.post("", status_code=201)
+async def nuova(corpo: NuovaRicerca, ruolo: Accesso, s: Uso) -> dict[str, str]:
+    modo = "demo" if ruolo == "demo" else corpo.modo
+    await _serve_budget(s, s.config.limiti["ricerca"][modo]["usd"])
     return {"id": await s.esecutore.nuova(corpo.titolo.strip(), corpo.testo.strip(), modo)}
 
 
@@ -157,6 +163,8 @@ async def conferma(
         raise HTTPException(409, "These requirements were already confirmed.")
     vecchi = {q.id: q for q in await s.strumenti.db.leggi(Requisito, ricerca_id)}
     nuovi, cambiati = _requisiti_confermati(ricerca_id, corpo.requisiti, vecchi, r["lingua"])
+    speso = (await s.strumenti.registro.riepilogo(ricerca_id))["speso_usd"]
+    await _serve_budget(s, s.config.limiti["ricerca"][r["modo"]]["usd"] - speso)
     if cambiati:
         await s.strumenti.db.aggiorna_ricerca(ricerca_id, dati={"requisiti_cambiati": True})
     if not await s.esecutore.conferma(ricerca_id, nuovi):

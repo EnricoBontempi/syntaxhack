@@ -170,12 +170,14 @@ async def esamina(s: Strumenti, f: Fascicolo, giro: int) -> int | None:
 
     esito = await s.modelli.chiedi(
         ricerca_id=rid, persona_id=pid, agente="scettico", giro=str(giro),
-        dati={"lavori": f.dati_lavori(), "identita": await _dati_identita(s, f)},
+        dati=f.con_sigle({
+            "lavori": f.dati_lavori(), "identita": await _dati_identita(s, f),
+            "esiti_attuali": await _dati_esiti(s, f),
+        }),
         compito=f.con_sigle({
             "lingua": f.nome_lingua, "oggi": oggi().isoformat(), "scambio": giro,
             "ultimo_scambio": ultimo, "requisiti": f.dati_requisiti(),
             "pareri_richiesti_su": sorted(oggetti),
-            "esiti_attuali": await _dati_esiti(s, f),
             "percorso_attuale": {k: {"testo": a.testo, "valore": a.valore}
                                  for k, a in sorted(percorso.items())},
             "obiezioni_da_chiudere": [risposta_a(o) for o in aperte],
@@ -204,6 +206,13 @@ async def esamina(s: Strumenti, f: Fascicolo, giro: int) -> int | None:
             update={"stato": "risolta" if c.risolta else "aperta",
                     "chiusura": f.salvabile(c.motivo)}
         ))
+    # Un'obiezione ripetuta è una sola: chiusa l'ultima, si chiudono anche le precedenti.
+    chiuse = {sigle_o[c.obiezione].oggetto: f.salvabile(c.motivo) for c in r.chiusure if c.risolta}
+    await s.db.salva([
+        o.model_copy(update={"stato": "risolta", "chiusura": chiuse[o.oggetto]})
+        for o in tutte
+        if o.stato == "aperta" and o.scambio < giro - 1 and o.oggetto in chiuse
+    ])
     if ultimo:
         return 0
     scambio: Any = giro

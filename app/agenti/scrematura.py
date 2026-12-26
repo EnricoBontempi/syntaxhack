@@ -13,6 +13,7 @@ from app.agenti.base import (
     requisiti_attivi,
     testo_coperto,
 )
+from app.agenti.unione import calcola_tocchi, pesi_dei_requisiti
 from app.frasi import frase
 from app.llm.client import NonSvolto
 from app.modelli import Lavoro, Persona, Prova, Rigido
@@ -127,17 +128,30 @@ async def crea_lista(s: Strumenti, ricerca_id: str) -> list[str]:
             for g in letti[p.id].requisiti
         )
 
+    pesi = pesi_dei_requisiti(
+        calcola_tocchi(await s.db.leggi(Lavoro, ricerca_id), requisiti), {r.id for r in requisiti}
+    )
+
+    def _forza(p: Persona, g: Giudizio) -> float:
+        if g.pertinenza == "no":
+            return 0.0
+        firme = {e.posizione for e in prove[p.id] if e.requisito_id == sigle_r.a_id[g.requisito]}
+        principale = any(diretta(x) for x in firme)
+        return {"diretta": 1.0, "vicina": 0.4}[g.pertinenza] * (1.0 if principale else 0.4)
+
     def chiave(p: Persona) -> tuple[Any, ...]:
-        """Al centro del ruolo, più prove dirette, più prove vicine, più lavoro recente in prima
+        """Al centro del ruolo, prove più forti (contano di più i requisiti rari e le firme
+        principali), più requisiti toccati, più lavoro recente in prima
         persona. Chi non è stato letto viene dopo, con l'ordine della prima selezione."""
         if p.id not in letti:
             return (1, 0, 0, 0, p.ordine or 0)
         x = letti[p.id]
         coperti = sum(g.pertinenza != "no" for g in x.requisiti)
+        forza = sum(pesi[sigle_r.a_id[g.requisito]] * _forza(p, g) for g in x.requisiti)
         primi = sum(
             posizione_di(p, lavori[i]) == "primo" and recente(lavori[i].data) for i in p.firme
         )
-        return (0 if x.al_centro and coperti else 2, -dirette(p), -coperti, -min(primi, 5),
+        return (0 if x.al_centro and coperti else 2, -round(forza, 3), -coperti, -min(primi, 5),
                 p.ordine or 0)
 
     in_fila = sorted(persone, key=chiave)

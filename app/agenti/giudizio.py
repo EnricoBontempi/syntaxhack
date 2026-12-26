@@ -19,7 +19,7 @@ from app.modelli import (
     Turno,
 )
 from app.privacy import Esclusi
-from app.regole.esiti import EsitoFinale, esito_finale, stati_persona
+from app.regole.esiti import EsitoFinale, diretta, esito_finale, stati_persona
 from app.regole.ingresso import Valutazione, motivo_di_esclusione
 
 
@@ -102,8 +102,18 @@ async def leggi_esame(s: Strumenti, ricerca_id: str, persona_id: str) -> Esame:
         },
         secondari={r.id: esame.finali[r.id].esito for r in requisiti if r.tipo == "secondario"},
         turni_svolti=esame.turno_non_svolto() is None,
-        dubbio_identita=any(o.oggetto == "identita" for o in aperte),
-        dubbi_aperti=len(aperte),
+        # Se il percorso ha ritirato l'identità, i lavori non sono di una sola persona: il dubbio
+        # resta anche quando lo scettico chiude l'obiezione.
+        dubbio_identita=any(
+            o.stato == "aperta" or (o.risposta is not None and o.risposta.azione == "ritira")
+            for o in esame.obiezioni if o.oggetto == "identita"
+        ),
+        firme_principali=len({
+            p.lavoro_id for r in requisiti
+            if r.tipo == "indispensabile" and (a := esame.esito_di(r.id))
+            for i in a.prove if (p := esame.prove.get(i)) and diretta(p.posizione)
+        }),
+        dubbi_aperti=len({o.oggetto for o in aperte}),
         esclusa=esclusi.comprende(persona),
     )
     return esame

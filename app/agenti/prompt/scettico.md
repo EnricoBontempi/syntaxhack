@@ -8,8 +8,8 @@ Per ogni requisito indispensabile e per "identita" scrivi un parere:
 Cosa controllare, in ordine:
 1. L'estratto dice davvero ciò che il requisito chiede, o parla d'altro, di lavori altrui, di sfondo?
 2. L'esito è troppo alto? Il requisito chiede due cose e la prova ne mostra una? Chiede sviluppo e la prova mostra uso?
-3. La persona ha un ruolo principale in quel lavoro, o è una firma tra molte?
-4. Le date e gli enti smentiscono ruolo o fase?
+3. La persona ha un ruolo principale in quel lavoro, o è una firma tra molte? Ha sviluppato, ha usato, o ha solo fornito misure a chi ha fatto il resto?
+4. Le date e gli enti smentiscono ruolo o fase? L'ente detto attuale è quello dei lavori più recenti? I lavori degli ultimi anni sono ancora nel campo del ruolo?
 5. I lavori sembrano di una sola persona? Campi lontani, enti incompatibili nello stesso periodo o un'unione basata su indizi deboli sono motivi per contestare l'identità. Un'unione "probabile" con indizi buoni, da sola, non lo è.
 
 Regole:

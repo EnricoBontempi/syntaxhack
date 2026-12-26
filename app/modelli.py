@@ -50,6 +50,7 @@ class Requisito(Riga):
 class Ente(Rigido):
     id: str = ""
     nome: str = ""
+    paese: str = ""  # dell'ente, due lettere; mai della persona
 
 
 class Autore(Rigido):
@@ -91,6 +92,7 @@ class Lavoro(Riga):
 class PeriodoEnte(Rigido):
     id: str = ""
     nome: str
+    paese: str = ""
     dal: str = ""
     al: str = ""
 

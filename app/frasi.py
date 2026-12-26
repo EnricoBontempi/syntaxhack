@@ -45,9 +45,10 @@ FRASI: dict[str, dict[str, str]] = {
     # Unione
     "avviso_unione": {
         "it": "Avviso, unione probabile: i lavori hanno un nome compatibile e {indizi}. "
-        "Nessun identificativo lo conferma: verificare prima di contattare.",
+        "Tra questi profili nessun identificativo comune lo conferma: verificare prima di "
+        "contattare.",
         "en": "Warning, probable match: the works share a compatible name and {indizi}. "
-        "No identifier confirms it: check before making contact.",
+        "No shared identifier links these profiles: check before making contact.",
     },
     "unione_certa_orcid": {
         "it": "Certa: lo stesso ORCID è scritto sui lavori collegati.",
@@ -58,8 +59,12 @@ FRASI: dict[str, dict[str, str]] = {
         "en": "Certain: the thesis lists \"{titolo}\" as the author's own work.",
     },
     "unione_nessuna": {
-        "it": "Un solo profilo: nessuna unione necessaria.",
-        "en": "A single profile: no merge was needed.",
+        "it": "Un solo profilo d'autore nell'archivio: nessuna unione necessaria.",
+        "en": "A single author profile in the index: no merge was needed.",
+    },
+    "indizio_lavoro_citato": {
+        "it": "un lavoro citato nella tesi (\"{b}\")",
+        "en": "a work cited in the thesis (\"{b}\")",
     },
     "indizio_ente": {"it": "lo stesso ente ({a})", "en": "the same institution ({a})"},
     "indizio_coautori_o_relatore": {
@@ -70,6 +75,16 @@ FRASI: dict[str, dict[str, str]] = {
     "indizio_anni": {
         "it": "anni coerenti (tesi {a}, paper {b})",
         "en": "consistent years (thesis {a}, papers {b})",
+    },
+    "tesi_possibile": {
+        "it": "Una tesi con un nome compatibile non è stata unita perché gli indizi non bastano: "
+        "\"{titolo}\" ({anno}{ente}), {url}.",
+        "en": "A thesis with a compatible name was not merged because the clues are not enough: "
+        "\"{titolo}\" ({anno}{ente}), {url}.",
+    },
+    "una_sola_fonte": {
+        "it": "Tutti gli esiti dimostrati vengono da un solo lavoro.",
+        "en": "All demonstrated outcomes rest on a single work.",
     },
     "profili_dubbi": {
         "it": "{n} altri profili con un nome compatibile non sono stati uniti: "
@@ -114,9 +129,9 @@ FRASI: dict[str, dict[str, str]] = {
     "nessun_indizio": {"it": "Nessun indizio trovato.", "en": "No signal found."},
     # Ingresso
     "ingresso": {
-        "it": "{n} requisiti indispensabili dimostrati su {m} verificabili, nessun dubbio aperto "
-        "sull'identità.",
-        "en": "{n} of {m} verifiable essential requirements demonstrated, no open doubt about "
+        "it": "{n} requisiti indispensabili dimostrati su {m} verificabili, nessuna obiezione "
+        "aperta sull'identità.",
+        "en": "{n} of {m} verifiable essential requirements demonstrated, no open objection on "
         "identity.",
     },
     "turno_non_svolto": {
@@ -202,8 +217,8 @@ FRASI: dict[str, dict[str, str]] = {
         "en": "Demonstrated requirement: {requisito}.",
     },
     "da_citare_riserva": {
-        "it": "È il lavoro recente che tocca più requisiti di questo ruolo.",
-        "en": "It is the recent work that touches the most requirements of this role.",
+        "it": "Tra le prove di questa persona è il lavoro che copre più requisiti del ruolo.",
+        "en": "Among this person's evidence, it is the work that covers the most requirements.",
     },
     "senza_risposta": {
         "it": "Obiezione senza risposta: {perche}.",

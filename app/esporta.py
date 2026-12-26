@@ -18,7 +18,8 @@ TESTI: dict[str, dict[str, str]] = {
         "dimostrato": "Dimostrato", "parziale": "Parziale", "non_trovato": "Non trovato",
         "trovato": "Trovato", "errore": "Errore della fonte", "non_cercato": "Non cercato",
         "confermo": "Confermo", "contesto": "Contesto",
-        "non_posso_stabilirlo": "Non posso stabilirlo", "non_richiesto": "Non richiesto",
+        "non_posso_stabilirlo": "Non posso stabilirlo", "non_richiesto": "Non riesaminato",
+        "ruolo": "Ruolo", "identita": "Identità",
         "aperta": "aperto", "risolta": "risolto",
     },
     "en": {
@@ -35,7 +36,8 @@ TESTI: dict[str, dict[str, str]] = {
         "dimostrato": "Demonstrated", "parziale": "Partial", "non_trovato": "Not found",
         "trovato": "Found", "errore": "Source error", "non_cercato": "Not searched",
         "confermo": "Confirmed", "contesto": "Contested",
-        "non_posso_stabilirlo": "Cannot establish", "non_richiesto": "Not required",
+        "non_posso_stabilirlo": "Cannot establish", "non_richiesto": "Not reviewed",
+        "ruolo": "Role", "identita": "Identity",
         "aperta": "open", "risolta": "settled",
     },
 }
@@ -79,13 +81,17 @@ def _confronto(d: dict[str, Any], t: dict[str, str]) -> list[str]:
     return [*righe, ""]
 
 
+def _ente(e: dict[str, Any]) -> str:
+    return e["nome"] + (f" ({e['paese']})" if e.get("paese") else "")
+
+
 def _scheda(p: dict[str, Any], t: dict[str, str]) -> list[str]:
     nomi = {x["id"]: x["etichetta"] for x in p["prove"]}
 
     def rif(ids: list[str]) -> str:
         return " ".join(f"[{e}]" for e in dict.fromkeys(nomi[i] for i in ids))
 
-    ente = p["enti"][0]["nome"] if p["enti"] else ""
+    ente = _ente(p["enti"][0]) if p["enti"] else ""
     righe = [f"## {p['posto']}. {p['nome']}", ""]
     if p["unione"]["esito"] == "probabile":
         righe += [f"> {p['unione']['testo']}", ""]
@@ -114,7 +120,8 @@ def _scheda(p: dict[str, Any], t: dict[str, str]) -> list[str]:
               + ("" if p["dubbi"] else f" {t['nessun_dubbio']}"), ""]
     for x in p["dubbi"]:
         risposta = x["risposta"]["testo"] if x["risposta"] else x["senza_risposta"]
-        righe.append(f"- ({t[x['stato']]}) {x['requisito'] or x['oggetto']}: {x['motivo']} "
+        su = x["requisito"] or t.get(x["oggetto"], x["oggetto"])
+        righe.append(f"- ({t[x['stato']]}) {su}: {x['motivo']} "
                      f"{t['risposta']}: {risposta}")
     righe += [""] if p["dubbi"] else []
     righe += [f"**{t['unione']}:** {p['unione']['testo']} {' '.join(p['unione']['note'])}", ""]
@@ -124,10 +131,12 @@ def _scheda(p: dict[str, Any], t: dict[str, str]) -> list[str]:
         righe += [f"**{t['citare']}:** \"{c['titolo']}\" ({c['data']}). {c['testo']} "
                   f"{rif(c['prove'])}", ""]
     righe += [f"**{t['prove']}**", ""]
-    visti: dict[str, list[dict[str, Any]]] = {}
+    # Lo stesso lavoro letto da due indirizzi (scheda e testo completo) ha due righe.
+    visti: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     for x in p["prove"]:
-        visti.setdefault(x["etichetta"], []).append(x)
-    for etichetta, prove in visti.items():
+        chiave = (x["etichetta"], x["url"], x["data_lettura"])
+        visti.setdefault(chiave, []).append(x)
+    for (etichetta, _, _), prove in visti.items():
         x = prove[0]
         estratti = " ".join(f'"{e}"' for e in dict.fromkeys(q["estratto"] for q in prove))
         righe.append(f"- **[{etichetta}]** {x['titolo']}, {x['data_fonte']}, {t['letta']} "
