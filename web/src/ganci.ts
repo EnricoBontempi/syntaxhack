@@ -51,3 +51,14 @@ export function useOra(attiva: boolean): number {
   }, [attiva])
   return ora
 }
+
+/** Ripete finché serve; si ferma quando la pagina non si vede. */
+export function usePeriodico(fai: () => void, ogni: number, attivo: boolean): void {
+  const ultima = useRef(fai)
+  ultima.current = fai
+  useEffect(() => {
+    if (!attivo) return
+    const t = setInterval(() => { if (!document.hidden) ultima.current() }, ogni)
+    return () => clearInterval(t)
+  }, [ogni, attivo])
+}

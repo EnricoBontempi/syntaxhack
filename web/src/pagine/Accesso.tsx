@@ -38,7 +38,7 @@ export function Accesso() {
   }
 
   return (
-    <div className="colonna grid gap-x-16 gap-y-10 py-16 md:py-24 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="colonna grid items-start gap-x-16 gap-y-10 py-14 md:py-24 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div>
         <h1 className="titolo-1 max-w-[16ch]">People found in papers and theses, with the evidence</h1>
         <p className="mt-5 max-w-[34rem] text-tenue">
@@ -46,7 +46,7 @@ export function Accesso() {
           links to the sentence it comes from.
         </p>
       </div>
-      <form onSubmit={(e) => void entra(e)} noValidate className="self-start border-t-2 border-inchiostro pt-5">
+      <form onSubmit={(e) => void entra(e)} noValidate className="piano px-6 py-6">
         <label htmlFor="password" className="mb-1.5 block font-semibold">Password</label>
         <input
           ref={campo} id="password" type="password" className="campo" autoComplete="current-password"

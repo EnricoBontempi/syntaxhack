@@ -15,6 +15,10 @@ export type StatoRicerca =
   | 'requisiti' | 'da_confermare' | 'in_corso' | 'finita'
   | 'non_partita' | 'senza_fonti' | 'annullata' | 'guasta'
 
+/** Come è finita una ricerca. Vuoto se è ancora aperta. */
+export type EsitoRicerca =
+  | 'completa' | 'parziale' | 'fallita' | 'annullata' | 'non_avviata' | 'senza_fonti'
+
 export interface VoceElenco {
   id: string
   titolo: string
@@ -26,6 +30,13 @@ export interface VoceElenco {
   persone: number | null
   esaminate: number | null
   trovate: number | null
+  finto: boolean
+  passo: string
+  finita: string | null
+  confermata: string | null
+  fermata: boolean
+  esito: EsitoRicerca | null
+  valutate: number
 }
 
 export interface Elenco {
@@ -136,9 +147,14 @@ export interface Ricerca {
   per_gruppo: number
   ultimo_evento: number
   finto: boolean
+  esito: EsitoRicerca | null
+  parziale: string[]
+  servizi_assenti: boolean
+  modo_fonti: string
 }
 
 export interface Evento {
+  id: number
   tipo: string
   quando: string
   [campo: string]: unknown
@@ -240,6 +256,7 @@ export interface Dossier {
   persone: Scheda[]
   escluse_dopo_esame: { motivo: string; persone: number }[]
   spesa: Spesa
+  parziale?: string[]
 }
 
 export interface Fuori {
@@ -252,3 +269,100 @@ export interface Fuori {
 }
 
 export type StatoLink = 'attivo' | 'non_attivo' | 'da_verificare'
+
+// --- attività dal vivo (app/osserva.py) ---
+
+export type Agente =
+  | 'requisiti' | 'fonte_paper' | 'fonte_tesi' | 'unione' | 'scrematura'
+  | 'competenza' | 'percorso' | 'scettico' | 'redazione'
+export type StatoAgente = 'attivo' | 'in_coda' | 'non_partito' | 'in_pausa' | 'concluso'
+
+export interface LavoroInCorso {
+  giro: string
+  persona: string | null
+  da: string
+  stato: 'attivo' | 'in_coda' | 'in_riprova'
+  riprove: number
+}
+
+export interface VoceAgente {
+  id: Agente
+  stato: StatoAgente
+  attive: LavoroInCorso[]
+  svolti: number
+  non_svolti: number
+  riprove: number
+  ms_medio: number | null
+  ultimo: string | null
+  speso_usd: number | null
+  modello: string | null
+}
+
+export interface Archivio {
+  id: string
+  riuscite: number
+  fallite: number
+  non_partite: number
+  da_cache: number
+  schede: number
+  riprove: number
+  ms_medio: number | null
+  ultimo: string
+  ultimo_errore: string
+}
+
+export interface Messaggio {
+  id: string
+  tipo: 'obiezione' | 'richiesta'
+  persona: string
+  nome: string
+  scambio: number
+  da: Agente
+  a: Agente
+  oggetto: string
+  requisito: string
+  testo: string
+  quando: string | null
+  stato: string
+  esito_proposto?: ValoreEsito | null
+  risposta?: {
+    azione: 'ritira' | 'corregge' | 'difende'
+    testo: string
+    prove: number
+    quando: string | null
+  } | null
+  chiusura?: string
+  motivo?: string | null
+  prove?: number
+}
+
+export interface Quadro {
+  agenti: VoceAgente[]
+  archivi: Archivio[]
+  messaggi: Messaggio[]
+}
+
+// --- giudizi di chi legge (app/valutazioni.py) ---
+
+export type Decisione = '' | 'contattare' | 'da_valutare' | 'non_adatto'
+export type ParereUmano = '' | 'concordo' | 'dubbio' | 'non_concordo'
+
+export interface Valutazione {
+  decisione: Decisione
+  nota: string
+  requisiti: Record<string, { parere: ParereUmano; nota: string }>
+  aggiornata?: string | null
+  temi?: string[]
+}
+
+export interface Sistema {
+  ruolo: Ruolo
+  modelli: 'vivo' | 'finto' | 'coda'
+  fonti: 'vivo' | 'registra' | 'ripeti' | 'finto'
+  reale: boolean
+  mancano: string[]
+  chiavi: { anthropic: boolean; openalex: boolean }
+  senza_password: boolean
+  ambiti: Record<Modo, { usd: number; per_gruppo: number }>
+  giorno: { tetto_usd: number; resto_usd: number } | null
+}

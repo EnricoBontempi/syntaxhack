@@ -38,3 +38,13 @@ export const plurale = (n: number, uno: string, molti: string) =>
 
 export const costoIgnoto = (s: Spesa) =>
   s.sconosciute > 0 ? dollari(s.sconosciute_massimo_usd) : ''
+
+/** "14:03:27", nell'ora di chi guarda. */
+export const ora = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+
+export const giornoEOra = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+export const millesimi = (ms: number) =>
+  ms < 1000 ? `${ms} ms` : ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 60_000)} min`

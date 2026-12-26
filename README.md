@@ -12,6 +12,8 @@ It is built for startups and recruiters who hire for roles where job boards fail
 - **Honest gaps.** A source that failed is shown as failed, never as "not found". An unknown cost is shown as unknown, never as zero.
 - **An empty dossier is possible.** The bar is not lowered to fill ten slots.
 
+![The run screen: nine agents, the people being examined and the activity log. Demo data, invented people.](docs/immagini/run.png)
+
 ## Try it in two minutes, without any key
 
 You need [uv](https://docs.astral.sh/uv/) and Node 22.
@@ -28,7 +30,25 @@ uv sync && (cd web && npm ci && npm run build)
 SENZA_PASSWORD=1 uv run uvicorn --factory app.main:crea_app --port 8000
 ```
 
-Open <http://localhost:8000>, click **Use a sample** and start a search. This mode uses 24 invented people and scripted answers: it shows how the product works, not real candidates.
+Open <http://localhost:8000> and click **Try the demo**. Everything else happens in the browser:
+
+1. **Brief.** Paste a job description, choose scope and sources.
+2. **Requirements.** Correct what was read: text, search terms, essential or secondary.
+3. **Run.** Follow each agent, its messages, the sources and the people being examined. You can leave, reload or stop: the work goes on in the server, and stopping keeps what was found as a partial dossier.
+4. **Results.** Filter, sort and compare people. Open one to see each requirement with its extracts, the sceptic's opinion and the doubts. Add your own decision and notes: they stay apart from the dossier.
+
+Export as Markdown, CSV or print. Your notes are left out unless you ask for them. Past searches are on the first page.
+
+## Demo and real searches
+
+| | Demo | Real |
+|---|---|---|
+| Engine, rules, checks | The same | The same |
+| Model answers | Scripted | Claude |
+| Archives | 24 invented people, fluid dynamics only | OpenAlex, HAL, theses.fr, arXiv |
+| Cost | None | Capped, shown while it runs |
+
+A demo search carries a **Demo** tag on every page and in every export. If the server has no key, the real option is off and the page says which settings are missing. A real search never falls back to scripted answers: if its services disappear, it stops and says so. `RITMO_DEMO` in `.env` sets the seconds each demo answer takes, so the run can be followed.
 
 ## Run it on real sources
 
@@ -69,7 +89,7 @@ flowchart LR
 - **Workflow:** LangGraph with checkpoints on SQLite. Kill the process and it resumes from the last finished step, without paying twice.
 - **Models:** Claude Sonnet 5.6 judges, Claude Haiku 5.5 reads. Every answer must match a schema and every extract must exist in the source text, or it is rejected.
 - **Matching a thesis to papers:** a shared ORCID or a thesis listing the paper makes a *certain* match. Two concordant clues, including institution or co-authors, make a *probable* one, always flagged. A name alone is never enough.
-- **Interface:** React, served by the same FastAPI process.
+- **Interface:** React, served by the same FastAPI process. Live activity comes from a table of recorded events, so nothing is lost on reload. It shows states, counts, times and the messages agents wrote to each other, never a model's private reasoning. Percentages of completion are not shown, because the engine does not know them.
 
 The code is in Italian, like the product contract in [docs/CONTRACT.md](docs/CONTRACT.md).
 
@@ -125,5 +145,7 @@ uv run ruff check . && uv run pytest -q -n auto && uv run python scripts/control
 ```bash
 cd web && npm run build && npm run prova
 ```
+
+The browser tests also start `tests/server_prove.py`, the real server with slow or broken sources on command.
 
 Current status and next steps: [docs/STATO.md](docs/STATO.md).

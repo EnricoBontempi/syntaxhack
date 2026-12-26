@@ -5,7 +5,7 @@ import { Icona } from './Segni'
 export function Attesa({ testo = 'Loading…' }: { testo?: string }) {
   return (
     <p className="colonna flex items-center gap-2.5 py-20 text-tenue" role="status">
-      <Icona forma="attesa" className="text-accento" /> {testo}
+      <Icona forma="attesa" className="text-vivo" /> {testo}
     </p>
   )
 }
@@ -27,7 +27,7 @@ export function Avviso({ titolo, children, livello: Titolo = 'h2' }: {
   livello?: 'h2' | 'h3' | 'h4'
 }) {
   return (
-    <div className="intero border-l-4 border-avviso bg-avviso-velo px-5 py-4">
+    <div className="intero rounded-lg border border-avviso/55 bg-avviso/8 px-5 py-4">
       <Titolo className="titolo-3 flex items-baseline gap-2 text-avviso">
         <Icona forma="errore" className="translate-y-0.5" /> {titolo}
       </Titolo>

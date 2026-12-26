@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { api } from '../api'
+import { Icona } from '../componenti/Segni'
 import { ErroreCampo } from '../componenti/Stati'
 import { testoErrore } from '../ganci'
 import { motivoTurno } from '../testi'
@@ -10,35 +11,30 @@ import type { Ricerca } from '../tipi'
 interface Spiegazione {
   titolo: string
   testo: ReactNode
-  azione: 'correggi' | 'ripeti' | 'riprendi' | 'nuova'
+  azione: 'correggi' | 'ripeti' | 'riprendi' | 'sistema'
 }
 
 /** La ricerca non è arrivata a un dossier: cosa è successo e cosa si può fare. */
 export function Arresto({ ricerca: r, ricarica }: { ricerca: Ricerca; ricarica: () => Promise<void> }) {
   const { titolo, testo, azione } = spiega(r)
+  const grave = r.esito === 'fallita' || r.esito === 'senza_fonti'
   return (
-    <div className="colonna py-14 md:py-20">
-      <p className="text-tenue">{r.titolo}</p>
-      <h1 className="titolo-1 mt-2 max-w-[22ch]">{titolo}</h1>
-      <div className="mt-5 max-w-[40rem] space-y-3">{testo}</div>
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        {azione === 'riprendi'
-          ? <Riprendi id={r.id} ricarica={ricarica} />
-          : (
-            <Link
-              to="/#new-search" className="bottone bottone-primo"
-              state={azione === 'nuova' ? null : { titolo: r.titolo, testo: r.testo }}
-            >
-              {azione === 'correggi' ? 'Edit the job description' : azione === 'ripeti' ? 'Try again with the same text' : 'Start a new search'}
-            </Link>
-          )}
-        <Link to="/" className="bottone">All dossiers</Link>
+    <section aria-labelledby="arresto" className={`piano mb-8 px-5 py-6 sm:px-7 ${grave ? 'border-errore/60' : ''}`}>
+      <h1 id="arresto" className="titolo-2 flex items-baseline gap-2.5">
+        <Icona forma={grave ? 'errore' : 'fermo'} className={`translate-y-0.5 ${grave ? 'text-errore' : 'text-tenue'}`} /> {titolo}
+      </h1>
+      <div className="mt-2.5 max-w-[44rem] space-y-3">{testo}</div>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        {azione === 'riprendi' && <Riprendi id={r.id} ricarica={ricarica} />}
+        {(azione === 'correggi' || azione === 'ripeti') && (
+          <Link to="/new" className="bottone bottone-primo" state={{ titolo: r.titolo, testo: r.testo, modo: r.modo, finto: r.finto }}>
+            {azione === 'correggi' ? 'Edit the job description' : 'Try again with the same text'}
+          </Link>
+        )}
+        {azione === 'sistema' && <Link to="/system" className="bottone bottone-primo">See what is needed</Link>}
+        <Link to="/" className="bottone">All searches</Link>
       </div>
-      <details className="mt-12 max-w-[46rem] border-t border-filo pt-4">
-        <summary className="font-semibold">Job description used</summary>
-        <p className="mt-3 whitespace-pre-line text-tenue">{r.testo}</p>
-      </details>
-    </div>
+    </section>
   )
 }
 
@@ -47,6 +43,17 @@ function spiega(r: Ricerca): Spiegazione {
     return {
       titolo: 'This search was cancelled', azione: 'ripeti',
       testo: <p>It was stopped before the requirements were confirmed. No source was consulted.</p>,
+    }
+  }
+  if (r.servizi_assenti) {
+    return {
+      titolo: 'This server cannot continue a real search', azione: 'sistema',
+      testo: (
+        <p>
+          The search started with real models and sources, which are not connected here. It was
+          stopped instead of being completed with invented answers. What was found is kept.
+        </p>
+      ),
     }
   }
   if (r.stato === 'guasta') {

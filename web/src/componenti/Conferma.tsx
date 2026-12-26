@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { api, ErroreApi } from '../api'
-import { SchedaRequisito, type Modifica } from '../componenti/SchedaRequisito'
-import { ErroreCampo } from '../componenti/Stati'
+import { SchedaRequisito, type Modifica } from './SchedaRequisito'
+import { ErroreCampo } from './Stati'
 import { dollari } from '../formato'
 import { testoErrore } from '../ganci'
 import type { Giudizio, GiudizioFonti, Requisito, Ricerca, TipoRequisito } from '../tipi'
@@ -76,21 +76,20 @@ export function Conferma({ ricerca, ricarica }: { ricerca: Ricerca; ricarica: ()
 
   const conteggi = ricerca.giudizio?.conteggi ?? {}
   return (
-    <div className="colonna py-12 md:py-16">
-      <p className="text-tenue">{ricerca.titolo}</p>
-      <h1 className="titolo-1 mt-2">Confirm the requirements</h1>
-      <p className="mt-4 max-w-[40rem] text-tenue">
+    <div>
+      <h1 className="titolo-1">Confirm the requirements</h1>
+      <p className="mt-3 max-w-[44rem] text-tenue">
         This is what we read in the job description. Correct it, then start the search. The search
         terms are the words we will look for in papers and theses.
       </p>
       <p className="sr-only" role="status">{annuncio}</p>
 
-      <div className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div>
           {/* Un solo elenco: così spostare un requisito di gruppo non lo ricrea. */}
           <ul>
             {GRUPPI.flatMap(([tipo, nome, spiega], n) => [
-              <li key={tipo} className={n ? 'pt-12' : ''}>
+              <li key={tipo} className={n ? 'pt-10' : ''}>
                 <h2 className="titolo-2">{nome}</h2>
                 <p className="piccolo mt-1 text-tenue">{spiega}</p>
               </li>,
@@ -101,7 +100,7 @@ export function Conferma({ ricerca, ricarica }: { ricerca: Ricerca; ricarica: ()
                   cambia={(parte) => cambia(v.chiave, parte)} togli={() => togli(v)}
                 />
               )),
-              <li key={`${tipo}-aggiungi`} className="mt-5 border-t border-filo pt-4">
+              <li key={`${tipo}-aggiungi`} className="mt-3">
                 <button id={`aggiungi-${tipo}`} type="button" className="bottone bottone-basso" onClick={() => aggiungi(tipo)}>
                   Add {tipo === 'indispensabile' ? 'an essential' : 'a secondary'} requirement
                 </button>
@@ -112,15 +111,16 @@ export function Conferma({ ricerca, ricarica }: { ricerca: Ricerca; ricarica: ()
         </div>
 
         <aside aria-label="Before you confirm" className="self-start lg:sticky lg:top-6">
-          <div className="border-t-2 border-inchiostro pt-4">
+          <div className="piano px-5 py-5">
             {ricerca.giudizio && <SuFonti g={ricerca.giudizio} voci={iniziali} />}
             <p className="mt-5 border-t border-filo pt-4">
               People who do not publish papers or theses cannot be found this way.
             </p>
             <p className="mt-4 border-t border-filo pt-4">
-              This search can spend up to <strong>{dollari(ricerca.spesa.tetto_usd ?? 0)}</strong>.{' '}
+              {ricerca.finto ? <strong>This demo costs nothing.</strong>
+                : <>This search can spend up to <strong>{dollari(ricerca.spesa.tetto_usd ?? 0)}</strong>.</>}{' '}
               <span className="text-tenue">
-                It stops by itself at the cap. {ricerca.modo === 'demo'
+                {!ricerca.finto && 'It stops by itself at the cap. '}{ricerca.modo === 'demo'
                   ? 'Up to 5 people are examined.'
                   : 'It examines 10 people, and 10 more if fewer than 5 qualify.'}
               </span>
@@ -177,7 +177,7 @@ const GIUDIZI: Record<Giudizio, [string, (soglia: number) => string]> = {
   sconosciuto: ['We could not estimate the source fit', () => 'An archive did not answer while we were counting. You can go ahead: the limit will be written in the dossier.'],
 }
 
-function SuFonti({ g, voci }: { g: GiudizioFonti; voci: Requisito[] }) {
+export function SuFonti({ g, voci }: { g: GiudizioFonti; voci: Requisito[] }) {
   const [titolo, spiega] = GIUDIZI[g.giudizio]
   const contati = voci.filter((r) => g.conteggi[r.id])
   return (
@@ -191,7 +191,7 @@ function SuFonti({ g, voci }: { g: GiudizioFonti; voci: Requisito[] }) {
   )
 }
 
-function Rifiutati({ voci, lingua }: { voci: Requisito[]; lingua: string | null }) {
+export function Rifiutati({ voci, lingua }: { voci: Requisito[]; lingua: string | null }) {
   if (!voci.length) return null
   return (
     <section aria-labelledby="rifiutati" className="mt-14">
@@ -199,9 +199,9 @@ function Rifiutati({ voci, lingua }: { voci: Requisito[]; lingua: string | null 
       <p className="piccolo mt-1 text-tenue">
         We never use age, health, origin, family or opinions to choose a person. These lines will be ignored.
       </p>
-      <ul className="mt-4 border-t border-filo" lang={lingua ?? undefined}>
+      <ul className="piano mt-4 divide-y divide-filo px-5" lang={lingua ?? undefined}>
         {voci.map((r) => (
-          <li key={r.id} className="border-b border-filo py-4">
+          <li key={r.id} className="py-4">
             <p className="line-through decoration-tenue">{r.testo}</p>
             <p className="mt-1 text-errore">{r.motivo_rifiuto}</p>
           </li>
@@ -217,7 +217,7 @@ function Annulla({ id, ricarica }: { id: string; ricarica: () => Promise<void> }
     await ricarica()
   }
   return (
-    <button type="button" className="piccolo mt-3 min-h-9 w-full text-tenue underline underline-offset-4 hover:text-inchiostro" onClick={() => void annulla()}>
+    <button type="button" className="bottone-testo mt-3 w-full" onClick={() => void annulla()}>
       Cancel this search
     </button>
   )

@@ -1,7 +1,10 @@
-import type { Dossier, Fonte, Giudizio, StatoFonte, ValoreEsito, ValoreParere } from './tipi'
+import type {
+  Decisione, EsitoRicerca, Fonte, Giudizio, ParereUmano, StatoFonte, StatoRicerca, ValoreEsito, ValoreParere,
+} from './tipi'
 
-/** Parole del dossier, nella lingua della job description: le stesse di app/esporta.py. */
-const EN = {
+/** Parole dell'interfaccia, sempre in inglese. I contenuti restano nella lingua della job
+ *  description; le parole del dossier sono le stesse di app/esporta.py. */
+export const T = {
   codice: 'en',
   dossier: 'Dossier', creato: 'Created on', panoramica: 'Overview',
   requisiti: 'Confirmed requirements', requisito: 'Requirement', tipo: 'Type', esito: 'Outcome',
@@ -48,7 +51,7 @@ const EN = {
     esaminate: 'fully examined', nel_dossier: 'in this dossier',
   },
   lavori: (n: number) => (n === 1 ? '1 work' : `${n} works`),
-  senza_prove: 'no evidence in them',
+  senza_prove: 'no useful evidence',
   dubbi_aperti: (n: number) => (n === 1 ? '1 open doubt' : `${n} open doubts`), probabile: 'Probable match',
   regola: 'Order: most essential requirements demonstrated, then most partial, then fewest open doubts. When all three are equal, people share the same rank.',
   a_pari: 'People with the same rank are tied; among them, those with more first-author evidence are listed first.',
@@ -89,102 +92,6 @@ const EN = {
   ignota: (x: string) => `plus an unknown cost of up to ${x}`,
 }
 
-export type Testi = typeof EN
-
-const IT: Testi = {
-  codice: 'it',
-  dossier: 'Dossier', creato: 'Creato il', panoramica: 'In apertura',
-  requisiti: 'Requisiti confermati', requisito: 'Requisito', tipo: 'Tipo', esito: 'Esito',
-  indispensabile: 'Indispensabile', secondario: 'Secondario', non_verificabile: 'Non verificabile',
-  limiti: 'Limiti', lingua: 'it', confronto: 'Confronto', persona: 'Persona', persone: 'Persone',
-  posto: 'Posto', pari: 'pari', fase: 'Fase di carriera', chi: 'Chi è', perche: 'Perché lei',
-  scettico: 'Scettico', ingresso: 'Ingresso', dubbi: 'Dubbi dello scettico',
-  nessun_dubbio: 'Nessuna obiezione.', unione: 'Unione dei profili',
-  mobilita: 'Indizi di mobilità', citare: 'Lavoro da citare', prove: 'Prove', letta: 'Letta il',
-  risposta: 'Risposta',
-  fonti: { paper: 'Paper', tesi: 'Tesi' },
-  fonte: { paper: 'Paper', tesi: 'Tesi' },
-  esiti: { dimostrato: 'Dimostrato', parziale: 'Parziale', non_trovato: 'Non trovato' },
-  stati: {
-    trovato: 'Trovato', non_trovato: 'Non trovato', errore: 'Errore della fonte',
-    non_cercato: 'Non cercato',
-  },
-  pareri: {
-    confermo: 'Confermo', contesto: 'Contesto', non_posso_stabilirlo: 'Non posso stabilirlo',
-  },
-  non_richiesto: 'Non riesaminato', aperto: 'Aperto', risolto: 'Risolto',
-  azioni: { ritira: 'Ritirato', corregge: 'Corretto', difende: 'Difeso' },
-  oggetti: {
-    identita: 'Identità', esito: 'Esito', ruolo: 'Ruolo', fase: 'Fase di carriera',
-    mobilita: 'Indizi di mobilità', perche_lei: 'Perché lei', da_citare: 'Lavoro da citare',
-  },
-  come_finito: 'Come è finito', dubbio: 'Dubbio',
-  resta_aperto: 'Il dubbio resta aperto.', piu_prudente: "Vale l'esito più prudente.",
-  nuove_prove: 'Prove nuove chieste dallo scettico',
-  identita: "Parere dello scettico sull'identità",
-  avviso_titolo: 'Unione probabile: verificare prima di contattare',
-  avviso_testo: 'Questi lavori sono stati collegati da un nome compatibile e dagli indizi qui sotto. Nessun identificativo conferma che siano della stessa persona.',
-  indizi: 'Indizi',
-  giudizi: {
-    adatte: 'Paper e tesi sono fonti adatte a questo ruolo.',
-    in_parte: 'Paper e tesi sono adatti solo in parte a questo ruolo.',
-    poco_adatte: 'Paper e tesi sono poco adatti a questo ruolo.',
-    sconosciuto: 'Non è stato possibile stimare quanto le fonti siano adatte a questo ruolo.',
-  },
-  archivi: 'Archivi consultati', guasti: 'non ha risposto',
-  numeri: {
-    persone_trovate: 'persone trovate', lavori_letti: 'lavori letti', in_lista: 'in lista',
-    esaminate: 'esaminate fino in fondo', nel_dossier: 'in questo dossier',
-  },
-  lavori: (n) => (n === 1 ? '1 lavoro' : `${n} lavori`),
-  senza_prove: 'nessuna prova',
-  dubbi_aperti: (n) => (n === 1 ? '1 dubbio aperto' : `${n} dubbi aperti`), probabile: 'Unione probabile',
-  regola: 'Ordine: più requisiti indispensabili dimostrati, poi più parziali, poi meno dubbi aperti. Se tutti e tre sono uguali, il posto è lo stesso.',
-  a_pari: 'Le persone con lo stesso posto sono pari; tra loro, prima chi ha più prove a firma principale.',
-  da_stabilire: (n) => (n === 1 ? 'Un punto non si è potuto stabilire.' : `${n} punti non si sono potuti stabilire.`),
-  parziale_titolo: 'Dossier parziale',
-  parziale: 'La ricerca non è arrivata alla fine. Il dossier contiene solo ciò che era concluso prima.',
-  vuoto_titolo: 'Nessuna persona in questo dossier',
-  vuoto: "Nessuno ha superato la soglia: almeno metà dei requisiti indispensabili verificabili dimostrati e nessun dubbio aperto sull'identità. La soglia non si abbassa per riempire il dossier. I limiti spiegano cosa mancava.",
-  motivi: 'Motivi, con il numero di persone', guarda_fuori: 'Vedi chi è rimasto fuori, e perché',
-  scorri: 'Scorri di lato per vedere tutti i requisiti.',
-  scarica: 'Scarica Markdown', stampa: 'Stampa', fuori: 'Chi è rimasto fuori', fuori_breve: 'Fuori',
-  vai_a: 'Vai a', precedente: 'Precedente', successiva: 'Successiva',
-  copia: 'Copia la citazione', copiata: 'Copiata', copia_no: 'Seleziona la riga per copiarla',
-  apri_prova: 'Apri la prova', chiudi: 'Chiudi', apri_fonte: 'Apri la fonte',
-  estratto: 'Estratto, in lingua originale', altri_estratti: 'Altri estratti da questo lavoro',
-  data_fonte: 'Data della fonte', posizione: "Posizione dell'autore", da_dove: 'Preso da',
-  posizioni: { primo: 'Primo autore', corrispondente: 'Autore corrispondente', altro: 'Coautore' },
-  autore_tesi: 'Autore della tesi', in_corso: 'tesi in corso',
-  campi: {
-    riassunto: 'Riassunto', testo_completo: 'Testo completo',
-    affiliazione: "Affiliazione dell'autore", finanziamento: 'Finanziamento',
-    dati_tesi: 'Scheda della tesi',
-  },
-  link: {
-    controllo: 'Controllo del link…', attivo: 'Il link funziona.',
-    non_attivo: 'Questo link non funziona più. Restano estratto e date, come sono stati letti.',
-    da_verificare: 'Non è stato possibile controllare il link in automatico. Aprilo per vedere.',
-  },
-  fuori_testo: 'Le persone trovate ma rimaste fuori, ognuna con il motivo. Chi era in lista e non è stato esaminato è contato nei limiti del dossier.',
-  fuori_esaminate: 'Esaminate, ma non inserite', fuori_escluse: "Escluse prima dell'esame",
-  fuori_vuoto: 'Nessuno è rimasto fuori.', torna: 'Torna al dossier', ente: 'Ente',
-  ultimo: 'Ultimo lavoro', motivo: 'Motivo', cerca_nome: 'Filtra per nome o ente',
-  fuori_nessuno: 'Nessun nome o ente corrisponde.',
-  mostrati: (n, m) => `${n} di ${m}.`,
-  mostra_prove: (n) => (n === 1 ? 'Mostra tutte le prove (1 lavoro)' : `Mostra tutte le prove (${n} lavori)`),
-  nascondi_prove: 'Nascondi le prove',
-  esiti_titolo: 'Requisiti e prove',
-  spesa: 'Costo di questa ricerca', stimata: 'stimato',
-  ignota: (x) => `più un costo sconosciuto fino a ${x}`,
-}
-
-export const testiDi = (lingua: string | null): Testi => (lingua === 'it' ? IT : EN)
-
-/** Il dossier dichiara di essere parziale nei limiti: è il segno che resta anche dopo. */
-export const eParziale = (d: Dossier) =>
-  d.limiti.some((x) => /^(Partial dossier|Dossier parziale)/.test(x))
-
 /** Perché un passo non è stato svolto, in inglese semplice. */
 const MOTIVI: Record<string, string> = {
   tetto_agente: 'the budget for this step was used up',
@@ -198,3 +105,31 @@ const MOTIVI: Record<string, string> = {
   interrotto: 'the step was interrupted',
 }
 export const motivoTurno = (codice: string | null) => MOTIVI[codice ?? ''] ?? MOTIVI.errore!
+
+/** Perché un risultato è parziale (app/dossier.py, `_parziale`). */
+export const PARZIALE: Record<string, string> = {
+  fermata: 'You stopped the search before it was done.',
+  tetto_ricerca: 'The spending cap of this search was reached.',
+  tetto_giorno: "Today's spending cap was reached.",
+  fonte_paper: 'Paper archives did not answer, so papers are missing.',
+  fonte_tesi: 'Thesis archives did not answer, so theses are missing.',
+  esami: 'Some examinations could not be completed.',
+}
+
+export const ESITI_RICERCA: Record<EsitoRicerca, string> = {
+  completa: 'Completed', parziale: 'Partial', fallita: 'Failed', annullata: 'Cancelled',
+  non_avviata: 'Not started', senza_fonti: 'No source answered',
+}
+export const STATI_APERTI: Partial<Record<StatoRicerca, string>> = {
+  requisiti: 'Reading', da_confermare: 'Needs your review', in_corso: 'Running',
+}
+
+export const DECISIONI: Record<Exclude<Decisione, ''>, string> = {
+  contattare: 'Worth contacting', da_valutare: 'Needs a closer look', non_adatto: 'Not a match for this role',
+}
+export const PARERI_UMANI: Record<Exclude<ParereUmano, ''>, string> = {
+  concordo: 'Agree', dubbio: 'Unsure', non_concordo: 'Disagree',
+}
+export const TEMI: Record<string, string> = {
+  eta: 'age', salute: 'health', origine: 'origin', famiglia: 'family life', opinioni: 'opinions or faith',
+}

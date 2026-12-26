@@ -8,7 +8,7 @@ export function NonTrovata({ titolo = 'This page does not exist', testo = 'The a
     <div className="colonna py-20">
       <h1 className="titolo-1">{titolo}</h1>
       <p className="mt-4 max-w-[36rem] text-tenue">{testo}</p>
-      <Link to="/" className="bottone mt-8">Go to all dossiers</Link>
+      <Link to="/" className="bottone mt-8">Go to all searches</Link>
     </div>
   )
 }

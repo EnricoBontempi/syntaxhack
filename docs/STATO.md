@@ -19,6 +19,7 @@ Una sessione nuova riparte da qui. Regole: `CLAUDE.md`. Contratto: `docs/CONTRAC
 | T5 | Interfaccia in inglese | Browser vero, computer e telefono, con dossier veri |
 | T6 | Accesso, rimozione, scadenza, Docker, Fly.io | Immagine costruita e avviata. Messa online mai provata: mancano le credenziali |
 | T7 | Accettazione, README, testo di consegna | `docs/ACCETTAZIONE.md`. Video e invio restano al team |
+| Prodotto | 26 dic: interfaccia rifatta in quattro passi, attività degli agenti dal vivo, valutazioni personali, storico, demo accanto al vero, avvii senza doppioni | 242 prove Python e 16 nel browser, schermate a 1440, 768 e 390 px. Solo con dati inventati: mai provata con una ricerca vera a pagamento |
 
 Ogni parte importante è stata controllata da agenti che non l'avevano scritta: due revisioni del codice (36 difetti, tutti corretti con un test) e un giudizio dei candidati per ruolo.
 
@@ -50,6 +51,7 @@ Lavoro chiuso il 26 dicembre 2026 su richiesta del team, con un ultimo giro inte
 
 - Codice in `web/src/`: pagine in `pagine/`, pezzi comuni in `componenti/`, tipi delle risposte in `tipi.ts`, chiamate in `api.ts`.
 - Le API stanno in `app/api/`. Con `SENZA_PASSWORD=1` e senza chiavi il server usa persone inventate: basta per costruire e provare ogni pagina.
+- Le pagine: `Nuova`, `Ricerca` (cornice e passi), `Testo`, `Requisiti`, `Corsa`, `Risultati`, `Candidato`, `Escluse`, `Sistema`. Gli stati degli agenti li ricostruisce `app/osserva.py` dagli eventi registrati; le frasi del registro stanno in `web/src/eventi.ts`.
 - Durante lo sviluppo: server sulla porta 8000, poi `cd web && npm run dev`. Prove nel browser: `npm run build && npm run prova`.
 - Cosa hanno chiesto i giudici: nel dossier stampato mancano alcune riserve dello scettico che nei dati ci sono, e molti pari al primo posto si leggono male.
 

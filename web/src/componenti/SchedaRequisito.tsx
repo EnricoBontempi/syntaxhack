@@ -28,7 +28,7 @@ export function SchedaRequisito({ voce: v, conteggi, errore, lingua, cambia, tog
   const nome = v.testo.trim() || 'new requirement'
   const citazione = v.originale?.citazione
   return (
-    <li className="mt-5 border-t border-filo pt-5">
+    <li className="piano mt-3 px-4 py-4 sm:px-5">
       <label className="sr-only" htmlFor={`${v.chiave}-testo`}>Requirement</label>
       <Testo voce={v} lingua={lingua} errore={errore} cambia={cambia} />
       {errore && <ErroreCampo id={`${v.chiave}-errore`}>{errore}</ErroreCampo>}
@@ -45,7 +45,7 @@ export function SchedaRequisito({ voce: v, conteggi, errore, lingua, cambia, tog
           {TIPI.map(([tipo, etichetta]) => (
             <label key={tipo} className="piccolo inline-flex min-h-9 items-center gap-2">
               <input
-                type="radio" id={`${v.chiave}-${tipo}`} name={`${v.chiave}-tipo`} className="size-4 accent-accento"
+                type="radio" id={`${v.chiave}-${tipo}`} name={`${v.chiave}-tipo`} className="size-4 accent-fonte"
                 checked={v.tipo === tipo} onChange={() => cambia({ tipo })}
               />
               {etichetta}
@@ -53,7 +53,7 @@ export function SchedaRequisito({ voce: v, conteggi, errore, lingua, cambia, tog
           ))}
         </fieldset>
         <button
-          type="button" className="piccolo min-h-9 text-tenue underline underline-offset-4 hover:text-inchiostro"
+          type="button" className="bottone-testo ml-auto"
           onClick={togli} aria-label={`Remove “${nome}”`}
         >
           Remove
@@ -81,7 +81,7 @@ function Testo({ voce: v, lingua, errore, cambia }: {
   }, [v.testo])
   return (
     <textarea
-      ref={rif} id={`${v.chiave}-testo`} rows={1} className="campo resize-none text-[1.0625rem] font-semibold"
+      ref={rif} id={`${v.chiave}-testo`} rows={1} className="campo resize-none font-semibold"
       value={v.testo} maxLength={300} lang={lingua ?? undefined} placeholder="Describe one skill or experience"
       aria-invalid={!!errore} aria-describedby={errore ? `${v.chiave}-errore` : undefined}
       onChange={(e) => cambia({ testo: e.target.value.replace(/\n/g, ' ') })}
@@ -104,7 +104,7 @@ function Verificabile({ voce: v, conteggi, lingua }: {
   const cambiati = !v.originale || v.termini.join('|') !== v.originale.termini.join('|')
   return (
     <p className="piccolo mt-2.5">
-      <Segno forma="pieno" tono="text-accento">Can be verified</Segno>
+      <Segno forma="pieno" tono="text-fonte">Can be verified</Segno>
       <span className="text-tenue">
         {cambiati ? ' · works will be counted again when you confirm'
           : conteggi?.paper === 0 && conteggi.tesi === 0 ? ' · no works contain these terms yet: try other words'
@@ -139,11 +139,11 @@ function Termini({ voce: v, nome, cambia }: { voce: Modifica; nome: string; camb
       <span className="sr-only" id={`${v.chiave}-termini`}>Search terms for “{nome}”</span>
       <ul aria-labelledby={`${v.chiave}-termini`} className="flex flex-wrap items-center gap-2">
         {v.termini.map((t) => (
-          <li key={t} className="piccolo inline-flex max-w-full items-stretch rounded-[3px] bg-velo">
+          <li key={t} className="piccolo inline-flex max-w-full items-stretch rounded-md bg-rialzo">
             <span className="min-w-0 py-1 pl-2.5 [overflow-wrap:anywhere]">{t}</span>
             <button
               type="button" onClick={() => togli(t)} aria-label={`Remove search term ${t}`}
-              className="grid min-h-8 w-8 place-items-center text-tenue hover:text-inchiostro"
+              className="grid min-h-8 w-8 place-items-center text-tenue hover:text-testo"
             >
               <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden="true"><path d="m1 1 8 8M9 1 1 9" stroke="currentColor" strokeWidth="1.5" /></svg>
             </button>

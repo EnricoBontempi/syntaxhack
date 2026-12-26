@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-import type { Testi } from '../testi'
+import { T } from '../testi'
 import type { Prova } from '../tipi'
 
 /** Le prove di una stessa etichetta citate insieme: è ciò che il pannello apre. */
@@ -13,7 +13,7 @@ export interface Citazione {
 export const ApriProva = createContext<(c: Citazione) => void>(() => {})
 
 /** I richiami [P1] [T1] dopo un'affermazione: ognuno apre l'estratto. */
-export function Richiami({ ids, prove, persona, t }: { ids: string[]; prove: Prova[]; persona: string; t: Testi }) {
+export function Richiami({ ids, prove, persona }: { ids: string[]; prove: Prova[]; persona: string }) {
   const apri = useContext(ApriProva)
   const citate = prove.filter((p) => ids.includes(p.id))
   const etichette = [...new Set(citate.map((p) => p.etichetta))]
@@ -22,7 +22,7 @@ export function Richiami({ ids, prove, persona, t }: { ids: string[]; prove: Pro
     return (
       <button
         key={e} type="button" className="richiamo" aria-haspopup="dialog"
-        aria-label={`${t.apri_prova} ${e}: ${sue[0]!.titolo}`}
+        aria-label={`${T.apri_prova} ${e}: ${sue[0]!.titolo}`}
         onClick={() => apri({ prove: sue, tutte: prove.filter((p) => p.etichetta === e), persona })}
       >
         [{e}]

@@ -1,5 +1,6 @@
 import type {
-  Dossier, Elenco, Fuori, Modo, RequisitoScelto, Ricerca, Ruolo, StatoLink,
+  Dossier, Elenco, Evento, Fuori, Modo, PersonaInLista, Quadro, RequisitoScelto, Ricerca, Ruolo,
+  Scheda, Sistema, StatoLink, Valutazione,
 } from './tipi'
 
 /** Lanciato sulla finestra quando serve la password: lo ascolta la cornice. */
@@ -46,8 +47,23 @@ export const api = {
   esci: () => chiedi<void>('DELETE', '/api/accesso'),
   rimozione: () => chiedi<{ contatto: string }>('GET', '/api/rimozione'),
   elenco: () => chiedi<Elenco>('GET', '/api/ricerche'),
-  nuova: (titolo: string, testo: string, modo: Modo) =>
-    chiedi<{ id: string }>('POST', '/api/ricerche', { titolo, testo, modo }),
+  sistema: () => chiedi<Sistema>('GET', '/api/sistema'),
+  nuova: (corpo: {
+    titolo: string; testo: string; modo: Modo; dimostrativa: boolean; chiave: string
+    anche_se_uguale: boolean
+  }) => chiedi<{ id: string }>('POST', '/api/ricerche', corpo),
+  cancella: (id: string) => chiedi<void>('DELETE', una(id)),
+  attivita: (id: string) => chiedi<Quadro>('GET', `${una(id)}/attivita`),
+  registro: (id: string, prima?: number) =>
+    chiedi<{ altri: boolean; eventi: Evento[] }>('GET', `${una(id)}/registro?limite=400${prima ? `&prima=${prima}` : ''}`),
+  persona: (id: string, persona: string) =>
+    chiedi<{ stato: PersonaInLista['stato']; motivo: string; scheda: Scheda }>('GET', `${una(id)}/persone/${encodeURIComponent(persona)}`),
+  valutazioni: (id: string) =>
+    chiedi<{ valutazioni: Record<string, Valutazione> }>('GET', `${una(id)}/valutazioni`),
+  valuta: (id: string, persona: string, v: Valutazione) =>
+    chiedi<Valutazione>('PUT', `${una(id)}/valutazioni/${encodeURIComponent(persona)}`, {
+      decisione: v.decisione, nota: v.nota, requisiti: v.requisiti,
+    }),
   ricerca: (id: string) => chiedi<Ricerca>('GET', una(id)),
   conferma: (id: string, requisiti: RequisitoScelto[]) =>
     chiedi<{ stato: string }>('POST', `${una(id)}/conferma`, { requisiti }),
@@ -58,5 +74,6 @@ export const api = {
   link: (id: string, prova: string) =>
     chiedi<{ url: string; stato: StatoLink }>('GET', `${una(id)}/prove/${encodeURIComponent(prova)}/link`),
   eventi: (id: string, dopo: number) => `${una(id)}/eventi?dopo=${dopo}`,
-  markdown: (id: string) => `${una(id)}/dossier.md`,
+  esporta: (id: string, tipo: 'md' | 'csv', note: boolean) =>
+    `${una(id)}/dossier.${tipo}${note ? '?con_valutazioni=true' : ''}`,
 }

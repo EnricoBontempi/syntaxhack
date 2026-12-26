@@ -1,46 +1,105 @@
-import { plurale } from './formato'
-import { motivoTurno, testiDi } from './testi'
-import type { Evento, Fonte, Ricerca, StatoFonte } from './tipi'
+import { ARCHIVI, lavoro, nomeAgente } from './agenti'
+import { millesimi, plurale } from './formato'
+import { motivoTurno, T } from './testi'
+import type { Agente, Evento, Fonte, Ricerca, StatoFonte } from './tipi'
 
-const T = testiDi('en')
-const AGENTE: Record<string, string> = {
-  competenza: 'competence', percorso: 'career', scettico: 'the skeptic check', redazione: 'writing',
-}
-const FATTO: Record<string, string> = {
-  competenza: 'competence examined', percorso: 'career examined',
-  scettico: 'checked by the skeptic', redazione: 'summary written',
+/** I passi del motore, come si chiamano per chi guarda. */
+export const PASSI_MOTORE: Record<string, string> = {
+  requisiti: 'Reading the job description', da_confermare: 'Requirements ready for your review', fonti: 'Searching the sources', unione: 'Matching profiles',
+  lettura: 'Reading abstracts', scrematura: 'Building the shortlist', esame: 'Examining people',
+  redazione: 'Writing the dossier', finita: 'Dossier ready', senza_fonti: 'No source answered',
+  annullata: 'Search cancelled', guasta: 'Search interrupted by a fault', non_partita: 'Search not started',
 }
 
-/** Un evento in parole semplici. Vuoto se non dice nulla a chi guarda. */
-export function raccontoEvento(e: Evento, r: Ricerca): string {
+/** Confermata ma senza un posto libero: il motore ne porta avanti due per volta. */
+export const inFila = (r: { stato: string; passo: string }) =>
+  r.stato === 'in_corso' && (r.passo === 'requisiti' || r.passo === 'da_confermare')
+
+export type Peso = 'chiave' | 'dettaglio' | 'problema'
+export interface Riga {
+  id: number
+  quando: string
+  chi: string
+  testo: string
+  peso: Peso
+  persona: string | null
+}
+
+/** Un evento registrato, detto in parole. Vuoto se non dice nulla a chi guarda. */
+export function racconta(e: Evento, r: Ricerca): Riga | null {
+  const persona = typeof e.persona === 'string' ? e.persona : null
+  const nome = r.persone.find((p) => p.id === persona)?.nome
+  const su = nome ? `${nome}: ` : ''
+  const riga = (chi: string, testo: string, peso: Peso): Riga =>
+    ({ id: e.id, quando: e.quando, chi, testo, peso, persona })
+  const agente = e.agente as Agente
+  const giro = String(e.giro ?? '')
   const fonte = e.fonte as Fonte
-  const nome = r.persone.find((p) => p.id === e.persona)?.nome
-  const requisito = r.requisiti.find((q) => q.id === e.requisito)?.testo
   switch (e.tipo) {
-    case 'fonte':
-      return requisito ? `${T.fonti[fonte]}, “${requisito}”: ${dettoStato(e.stato as StatoFonte, Number(e.lavori))}` : ''
-    case 'unione': return `${plurale(Number(e.persone), 'person', 'people')} found after matching profiles`
+    case 'passo': {
+      const guasto = e.passo === 'guasta' || e.passo === 'senza_fonti'
+      return riga('Engine', PASSI_MOTORE[String(e.passo)] ?? String(e.passo), guasto ? 'problema' : 'chiave')
+    }
+    case 'inizio': return riga(nomeAgente(agente), `${su}${minuscola(lavoro(agente, giro), !!nome)}`, 'dettaglio')
+    case 'fine':
+      return e.stato === 'errore'
+        ? riga(nomeAgente(agente), `${su}step failed (${String(e.motivo)})`, 'problema')
+        : riga(nomeAgente(agente), `${su}${minuscola(lavoro(agente, giro), !!nome)}, done${tempo(e.ms)}`, 'dettaglio')
+    case 'turno':
+      return e.svolto
+        ? riga(nomeAgente(agente), `${su}${minuscola(lavoro(agente, giro), !!nome)}, done${tempo(e.ms)}`, nome && !giro.startsWith('lettura') ? 'chiave' : 'dettaglio')
+        : riga(nomeAgente(agente), `${su}not completed, ${motivoTurno(e.motivo as string)}`, 'problema')
+    case 'riprova': return riprova(e, riga)
+    case 'consulta': return consulta(e, riga)
+    case 'fonte': {
+      const requisito = r.requisiti.find((q) => q.id === e.requisito)?.testo
+      const stato = e.stato as StatoFonte
+      return requisito
+        ? riga(T.fonti[fonte], `“${requisito}”: ${stato === 'trovato' ? T.lavori(Number(e.lavori)) : T.stati[stato].toLowerCase()}`,
+          stato === 'errore' ? 'problema' : 'chiave')
+        : null
+    }
+    case 'unione': return riga('Matching', `${plurale(Number(e.persone), 'person', 'people')} after matching profiles`, 'chiave')
     case 'lettura':
-      return `${T.fonti[fonte]}: ${plurale(Number(e.lavori), 'abstract', 'abstracts')} read, ${plurale(Number(e.estratti), 'useful extract', 'useful extracts')}`
-    case 'lista': return `Shortlist ready: ${plurale(Number(e.persone), 'person', 'people')}`
-    case 'secondo_gruppo': return 'Fewer than 5 people qualify: examining the next 10'
-    case 'persona': return nome ? `${nome}: examined, ${e.valida ? 'enters the dossier' : 'does not enter the dossier'}` : ''
+      return riga(T.fonti[fonte], `${plurale(Number(e.lavori), 'abstract', 'abstracts')} read, ${plurale(Number(e.estratti), 'useful extract', 'useful extracts')}`, 'chiave')
+    case 'lista': return riga('Shortlist', `${plurale(Number(e.persone), 'person', 'people')} on the shortlist`, 'chiave')
+    case 'secondo_gruppo': return riga('Engine', 'Fewer than 5 people qualify: examining the next group', 'chiave')
+    case 'persona': return nome ? riga('Engine', `${nome} ${e.valida ? 'enters the dossier' : 'does not enter the dossier'}`, 'chiave') : null
     case 'richiesta':
-      return nome ? `${nome}: the skeptic asked ${T.fonti[fonte].toLowerCase()} for new evidence, ${T.stati[e.stato as StatoFonte].toLowerCase()}` : ''
-    case 'turno': return turno(e, nome)
-    case 'fermata': return 'Stop requested'
-    case 'ripresa': return 'Resumed after an interruption'
-    default: return ''
+      return nome ? riga('Skeptic', `${nome}: asked ${T.fonti[fonte]} for new evidence, ${T.stati[e.stato as StatoFonte].toLowerCase()}`, 'chiave') : null
+    case 'fermata': return riga('You', 'Stop requested', 'chiave')
+    case 'ripresa': return riga('Engine', 'Resumed after an interruption, from the last completed step', 'chiave')
+    default: return null
   }
 }
 
-const dettoStato = (stato: StatoFonte, lavori: number) =>
-  stato === 'trovato' ? T.lavori(lavori) : T.stati[stato].toLowerCase()
+type Fai = (chi: string, testo: string, peso: Peso) => Riga
+const minuscola = (x: string, si: boolean) => (si ? x.charAt(0).toLowerCase() + x.slice(1) : x)
+const tempo = (ms: unknown) => (typeof ms === 'number' ? ` in ${millesimi(ms)}` : '')
 
-function turno(e: Evento, nome: string | undefined): string {
-  const passo = AGENTE[String(e.agente)]
-  if (!e.svolto) return `${nome ? `${nome}: ` : ''}${passo ?? 'a step'} not completed, ${motivoTurno(e.motivo as string)}`
-  if (!nome || !passo) return ''
-  return String(e.giro).startsWith('dopo') ? `${nome}: ${passo} answered the skeptic`
-    : `${nome}: ${FATTO[String(e.agente)]}`
+export const motivoArchivio = (m: string) => {
+  if (m.startsWith('HTTP ')) return `answered with error ${m.slice(5)}`
+  if (m.startsWith('quota')) return 'daily quota used up'
+  if (m === 'risposta illeggibile') return 'sent an unreadable answer'
+  if (/timeout|tempo/i.test(m)) return 'took too long to answer'
+  if (m.startsWith('tetto')) return 'spending cap reached'
+  if (m === 'fermata') return 'search stopped'
+  return 'could not be reached'
+}
+
+function riprova(e: Evento, riga: Fai): Riga {
+  const attesa = Number(e.attesa) > 0 ? `, retrying in ${Number(e.attesa).toFixed(0)} s` : ', retrying'
+  if (e.archivio) {
+    return riga(ARCHIVI[String(e.archivio)] ?? String(e.archivio), `${motivoArchivio(String(e.motivo))}${attesa}`, 'problema')
+  }
+  return riga(nomeAgente(e.agente), e.motivo === 'non_valida'
+    ? 'answer rejected by the checks, asking again' : `model service busy${attesa}`, 'problema')
+}
+
+function consulta(e: Evento, riga: Fai): Riga {
+  const chi = ARCHIVI[String(e.archivio)] ?? String(e.archivio)
+  if (e.stato === 'errore') return riga(chi, motivoArchivio(String(e.motivo)), 'problema')
+  if (e.stato === 'non_cercato') return riga(chi, `not searched, ${motivoArchivio(String(e.motivo))}`, 'problema')
+  const quanti = typeof e.risultati === 'number' ? plurale(e.risultati, 'record', 'records') : 'answered'
+  return riga(chi, `${quanti}${e.cache ? ', from the local copy' : tempo(e.ms)}, for ${nomeAgente(e.agente)}`, 'dettaglio')
 }

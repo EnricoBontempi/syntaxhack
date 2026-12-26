@@ -27,4 +27,4 @@ Dossiers quote short extracts with a link to the source. No source data is store
 
 ## Libraries
 
-Python and JavaScript dependencies are listed with exact versions in `uv.lock` and `web/package-lock.json`. The interface ships an open-source typeface; its licence is included in its npm package.
+Python and JavaScript dependencies are listed with exact versions in `uv.lock` and `web/package-lock.json`. The interface ships two open-source typefaces, Archivo and JetBrains Mono (SIL Open Font License 1.1); each licence is included in its npm package.
