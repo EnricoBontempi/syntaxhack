@@ -36,7 +36,7 @@ async def prova(tmp_path):
             def servi(r):
                 self.richieste.append(r)
                 x = coda.pop(0)
-                if isinstance(x, Exception):
+                if isinstance(x, BaseException):
                     raise x
                 return x
 
@@ -125,6 +125,15 @@ async def test_ogni_guasto_diventa_uno_stato():
                           Compito("d", buona)])
     assert [e.stato for e in esiti] == ["errore", "errore", "errore", "ok"]
     assert esiti[0].motivo == "tempo scaduto"
+
+
+@pytest.mark.regola("R23")
+@pytest.mark.parametrize(("fonte", "ignote"), [("openalex", 1), ("theses_fr", 0)])
+async def test_costo_di_una_lettura_interrotta(prova, fonte, ignote):
+    c = prova.con(asyncio.CancelledError())
+    with pytest.raises(asyncio.CancelledError):
+        await c.leggi(CHI, fonte, URL, costo=0.001 if fonte == "openalex" else 0.0)
+    assert (await prova.registro.riepilogo("r"))["sconosciute"] == ignote
 
 
 async def test_le_registrazioni_si_ripetono_senza_rete(prova):

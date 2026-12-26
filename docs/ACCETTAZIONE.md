@@ -8,22 +8,23 @@ Pagina scritta da `scripts/accettazione.py`. Solo numeri, nessun nome.
 |---|---|---|---|
 | **A1** | Candidati che il team contatterebbe | da fare | Lo giudica il team: schede |
 | **A2** | Nomi attesi raccolti e in lista | da fare | Mancano i nomi scritti dal team in `data/attesi/` |
-| **A3** | Affermazioni con link, estratto e date | **no** | 151 prove, 2 problemi |
-| **A4** | Estratti ritrovati nella fonte (parte automatica) | **no** | Che l'estratto sostenga l'affermazione lo giudica una persona: schede |
-| **A7** | Tempo dalla conferma al dossier, massimo 45 minuti | sì | 17 minuti |
+| **A3** | Affermazioni con link, estratto e date | sì | 245 prove, 0 problemi |
+| **A4** | Estratti ritrovati nella fonte (parte automatica) | sì | Che l'estratto sostenga l'affermazione lo giudica una persona: schede |
+| **A7** | Tempo dalla conferma al dossier, massimo 45 minuti | sì | 19, 17 minuti |
 | **A8** | Tetto per ricerca, 12 $ | sì | massimo 0.70 $ |
 | **A9** | Tetto giornaliero, 36 $ | sì | spesa vera massima in un giorno: 0.40 $ |
 | **A11** | Superamenti dei tetti | sì | 0 |
-| **A14** | Regole R1-R28 con almeno un test | sì | 68 dichiarazioni nei test |
+| **A14** | Regole R1-R28 con almeno un test | sì | 69 dichiarazioni nei test |
 | **A15** | Ricerche più vecchie di 90 giorni | sì | 0 |
 
 ## Ricerche
 
 | Ruolo | Nel dossier | Esaminate | Prove | Problemi | Tempo | Costo | Costi ignoti |
 |---|---|---|---|---|---|---|---|
-| Plasma Physicist, tokamak edge and power exhaust | 10 | 10 | 151 | 2 | 17 min | 0.70 $ (stima) | 5 |
+| Senior CFD Engineer, turbulence and turbomachinery | 10 | 10 | 94 | 0 | 19 min | 0.56 $ (stima) | 4 |
+| Plasma Physicist, tokamak edge and power exhaust | 10 | 10 | 151 | 0 | 17 min | 0.70 $ (stima) | 5 |
 
-Unioni nelle ricerche: 68 certe, 249 probabili.
+Unioni nelle ricerche: 97 certe, 465 probabili.
 
 ## Regole
 
@@ -34,7 +35,7 @@ Unioni nelle ricerche: 68 certe, 249 probabili.
 | R3 | `test_il_settore_viene_dalla_job_description`, `test_un_termine_vale_solo_nel_campo_del_ruolo` |
 | R4 | `test_un_requisito_vietato_aggiunto_a_mano` |
 | R5 | `test_percorso_intero` |
-| R6 | `test_ogni_affermazione_del_dossier_ha_la_sua_prova`, `test_ogni_affermazione_ha_prove_complete_e_vere`, `test_resta_la_versione_pubblicata_con_i_dati_del_preprint` |
+| R6 | `test_chi_firma_con_piu_enti_mostra_la_riga_giusta`, `test_ogni_affermazione_del_dossier_ha_la_sua_prova`, `test_ogni_affermazione_ha_prove_complete_e_vere` e altri 1 |
 | R7 | `test_ogni_affermazione_ha_prove_complete_e_vere` |
 | R8 | `test_ogni_guasto_diventa_uno_stato`, `test_scambi_mai_piu_di_due_e_disaccordo_prudente`, `test_tutte_spente_nessun_candidato` e altri 1 |
 | R9 | `test_senza_budget_non_cercato`, `test_un_archivio_solo_spento_riduce_la_copertura`, `test_una_fonte_spenta` |

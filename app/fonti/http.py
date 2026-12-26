@@ -147,7 +147,10 @@ class ClienteFonti:
             await self.registro.rilascia(voce)
             raise
         except BaseException:
-            await self.registro.chiudi_sconosciuta(voce)
+            if fonte == "openalex":  # le altre fonti sono gratuite: il costo si conosce, è zero
+                await self.registro.chiudi_sconosciuta(voce)
+            else:
+                await self.registro.chiudi(voce, 0.0)
             raise
         await self.registro.chiudi(voce, self._costo_vero(dati, costo))
         letta = adesso()

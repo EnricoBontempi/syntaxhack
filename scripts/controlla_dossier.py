@@ -57,7 +57,10 @@ def controlla(
                 testi = [(testi_completi or {}).get(x["url"], "")]
             else:
                 testi = [testo_di(y) for y in per_url.get(x["titolo"], [])]
-            if not any(estratto_presente(x["estratto"], t) for t in testi):
+            # Il nome di un ente può essere una sigla corta: deve essere una riga intera.
+            sigla = x["campo"] == "affiliazione" and any(
+                x["estratto"] in t.split("\n") for t in testi)
+            if not sigla and not any(estratto_presente(x["estratto"], t) for t in testi):
                 male.append(f"{dove}: estratto non ritrovato ({x['campo']})")
     return n, male
 
