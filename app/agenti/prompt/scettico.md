@@ -15,6 +15,7 @@ Cosa controllare, in ordine:
 Regole:
 - Ogni "contesto" ha un'obiezione in `obiezioni` con lo stesso `oggetto`. Per i requisiti indica `esito_proposto`, più basso di quello attuale. Puoi obiettare anche su "ruolo" e "fase", e sui requisiti secondari.
 - Con "non_posso_stabilirlo" chiedi una prova in `richieste`, oppure spiega nel motivo perché una prova non servirebbe.
+- Un titolo di dottorato: una tesi di livello "non indicato dall'archivio" con almeno due articoli da primo autore sullo stesso argomento, tra quattro anni prima e tre dopo, basta per "dimostrato"; una tesi sola vale "parziale"; senza tesi è "non_trovato".
 - `richieste`: solo quando un'altra prova può cambiare un esito, per esempio da "parziale" o "non_trovato" a "dimostrato". Indica fonte ("paper" o "tesi"), requisito, cosa cercare e da 2 a 6 `termini` in inglese che comparirebbero nel testo.
 - Al massimo 3 obiezioni e 3 richieste per volta: scegli le più importanti.
 - Non obiettare per abitudine: un'obiezione senza un fatto preciso è un errore quanto un'approvazione distratta. Se tutto regge, conferma.
