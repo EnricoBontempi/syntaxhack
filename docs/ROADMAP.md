@@ -230,7 +230,7 @@ Funzioni senza modelli e senza rete. Sono il cuore del contratto e hanno i test 
 5. **Ordine.** Più indispensabili dimostrati, poi più parziali, poi meno dubbi aperti. A parità, stessa posizione.
 6. **Nome compatibile.** Minuscole, senza accenti, trattini come spazi. L'ultimo cognome coincide, le parole intere del nome più corto stanno nel più lungo, le iniziali corrispondono. Si accetta "Cognome, Nome".
 7. **Unione certa.** Nome compatibile e stesso ORCID scritto sui due lavori, oppure un lavoro che riporta il titolo dell'altro come proprio.
-8. **Unione probabile.** Nome compatibile e almeno due indizi:
+8. **Unione probabile.** Nome compatibile e almeno due indizi, di cui almeno uno tra *ente* e *coautori o relatore*:
    - *ente*: stesso id di ente nella tesi e in un paper tra 5 anni prima e 1 anno dopo;
    - *coautori o relatore*: il relatore firma un paper con la persona, oppure i due profili hanno almeno 2 coautori in comune;
    - *tema*: un argomento OpenAlex in comune, escluso il più frequente della ricerca, che è comune a tutti;
@@ -589,7 +589,7 @@ Mezza giornata per compito: comprende prove, correzioni e la lettura di uno di n
 
 **Obiettivo.** Una prima impressione curata e una conferma chiara. **Dipende da.** T4. **File.** `web/src/`.
 
-1. Un carattere salvato in locale, un colore d'accento, spazi ampi. Nessuna risorsa esterna. Interfaccia in italiano. Si usa da tastiera e il significato non dipende solo dal colore.
+1. Un carattere salvato in locale, un colore d'accento, spazi ampi. Nessuna risorsa esterna. Interfaccia in inglese. Si usa da tastiera e il significato non dipende solo dal colore.
 2. Casa: ricerche pronte e nuova ricerca.
 3. Conferma: requisiti modificabili (testo, tipo, termini), rifiutati con spiegazione, giudizio sulle fonti con i numeri, avviso che chi non pubblica non si trova, tetto di spesa. Il pulsante dice "Conferma e cerca".
 

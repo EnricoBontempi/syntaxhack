@@ -1,6 +1,6 @@
 # Contratto di prodotto
 
-Versione 2, 26 dicembre 2026. Prodotto: Talent Dossier (nome provvisorio).
+Versione 2.1, 26 dicembre 2026. Prodotto: Talent Dossier (nome provvisorio).
 
 ## 1. Problema, cliente e promessa
 
@@ -22,7 +22,7 @@ Versione 2, 26 dicembre 2026. Prodotto: Talent Dossier (nome provvisorio).
 6. Segue l'avanzamento: fonti consultate, errori, persone trovate, spesa.
 7. Apre il dossier, confronta i candidati e riapre le prove.
 
-L'utente può fermare la ricerca e ricevere un dossier parziale. Il dossier è nella lingua della job description, gli estratti restano in lingua originale.
+L'utente può fermare la ricerca e ricevere un dossier parziale. L'interfaccia, il README, il testo di consegna e la demo sono in inglese. Il dossier è nella lingua della job description, gli estratti restano in lingua originale.
 
 ## 3. Regole
 
@@ -51,7 +51,7 @@ L'utente può fermare la ricerca e ricevere un dossier parziale. Il dossier è n
 - **R13.** Il dossier contiene da 0 a 10 persone. Entra chi ha almeno metà dei requisiti indispensabili verificabili dimostrati e nessun dubbio aperto sull'identità. La soglia non si abbassa per riempire il dossier.
 - **R14.** Entra nel dossier solo chi è stato esaminato da competenza, percorso e scettico. Se ne esaminano 10; altre 10 solo se i candidati validi sono meno di 5.
 
-*Unione certa*: lo stesso identificativo pubblico di ricercatore sui due lavori, oppure un lavoro che indica l'altro come proprio, per esempio una tesi che elenca i paper dell'autore. *Unione probabile*: nome compatibile più almeno due indizi concordi tra ente, coautori o relatore, tema, anni. *Separati*: tutti gli altri casi.
+*Unione certa*: lo stesso identificativo pubblico di ricercatore sui due lavori, oppure un lavoro che indica l'altro come proprio, per esempio una tesi che elenca i paper dell'autore. *Unione probabile*: nome compatibile più almeno due indizi concordi tra ente, coautori o relatore, tema, anni; almeno uno dei due deve essere "ente" oppure "coautori o relatore". Tema e anni da soli non bastano. *Separati*: tutti gli altri casi.
 
 *Candidato valido*: chi supera la soglia di R13. *Dubbio aperto sull'identità*: lo scettico contesta che una prova appartenga alla persona e la risposta non lo risolve. L'avviso di unione probabile, da solo, non esclude nessuno.
 
