@@ -7,8 +7,9 @@ Riscritto da zero a partire dall'idea di Lazarus (structured.py), licenza MIT.
 import asyncio
 import json
 import re
+import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -48,6 +49,20 @@ class Svolto[V: BaseModel]:
 class NonSvolto:
     motivo: MotivoTurno
     dettaglio: str = ""
+
+
+@dataclass
+class Traccia:
+    """Cosa è successo davvero durante un turno: serve solo a chi osserva."""
+
+    ricerca_id: str
+    chi: dict[str, Any]
+    tentativi: int = 0
+    inizio: float = field(default_factory=time.monotonic)
+
+    @property
+    def ms(self) -> int | None:
+        return round((time.monotonic() - self.inizio) * 1000) if self.tentativi else None
 
 
 def istruzioni(agente: str) -> str:
@@ -92,9 +107,11 @@ class ClienteModelli:
     ) -> Svolto[S] | NonSvolto:
         """`giro` distingue i turni dello stesso agente sulla stessa persona."""
         inizio = adesso()
+        traccia = Traccia(ricerca_id, {"agente": agente, "giro": giro, "persona": persona_id})
+        await self.db.evento(ricerca_id, "inizio", **traccia.chi)
         esito = await self._chiedi(
             ricerca_id, agente, giro, dati, compito, schema, persona_id, prompt or agente, fase,
-            controlla,
+            controlla, traccia,
         )
         svolto = isinstance(esito, Svolto)
         await self.db.salva(
@@ -108,11 +125,13 @@ class ClienteModelli:
                 motivo=None if svolto else esito.motivo,
                 inizio=inizio,
                 fine=adesso(),
+                ms=traccia.ms,
+                tentativi=traccia.tentativi,
             )
         )
         await self.db.evento(
             ricerca_id, "turno", agente=agente, giro=giro, persona=persona_id, svolto=svolto,
-            motivo=None if svolto else esito.motivo,
+            motivo=None if svolto else esito.motivo, ms=traccia.ms, tentativi=traccia.tentativi,
         )
         return esito
 
@@ -128,6 +147,7 @@ class ClienteModelli:
         prompt: str,
         fase: str,
         controlla: Callable[[S], list[str]] | None,
+        traccia: Traccia,
     ) -> Svolto[S] | NonSvolto:
         scelte = self.config.agenti[agente]
         primo = giro.startswith(("1", "lettura", "gruppo")) or "max_tokens_dopo" not in scelte
@@ -159,7 +179,7 @@ class ClienteModelli:
                 domanda.testo_completo,
             )
             object.__setattr__(domanda, "chiave", chiave)
-            grezza = await self._una_risposta(ricerca_id, domanda, fase)
+            grezza = await self._una_risposta(ricerca_id, domanda, fase, traccia)
             if isinstance(grezza, NonSvolto):
                 return grezza
             if grezza.fine == "refusal":
@@ -167,6 +187,8 @@ class ClienteModelli:
             valore, errori = self._valida(grezza, schema, controlla)
             if valore is not None:
                 return Svolto(valore)
+            if prova == 1:
+                await self.db.evento(ricerca_id, "riprova", **traccia.chi, motivo="non_valida")
         return NonSvolto("non_valida", "; ".join(errori[:5]))
 
     @staticmethod
@@ -186,7 +208,7 @@ class ClienteModelli:
         return (None, errori) if errori else (valore, [])
 
     async def _una_risposta(
-        self, ricerca_id: str, d: Domanda, fase: str
+        self, ricerca_id: str, d: Domanda, fase: str, traccia: Traccia
     ) -> Grezza | NonSvolto:
         archiviata = await self.db.riga(
             "SELECT dati FROM risposte_modello WHERE chiave=?", d.chiave
@@ -200,12 +222,15 @@ class ClienteModelli:
             return NonSvolto("errore", "prompt troppo lungo")
         massimo = costo_massimo(p, d.testo_completo, d.max_tokens)
         async with self._semaforo:
+            # Fino a qui il turno aspettava un posto: da qui il modello può lavorare.
+            await self.db.evento(ricerca_id, "in_linea", **traccia.chi)
             for tentativo in range(1, MASSIMO_TENTATIVI + 1):
                 # Una chiave per tentativo: i costi ignoti dei tentativi falliti restano.
                 voce = await self._prenota(ricerca_id, d, massimo, fase)
                 if isinstance(voce, NonSvolto):
                     return voce
                 attesa: float | None = None
+                traccia.tentativi += 1
                 try:
                     grezza = await self.trasporto.chiama(d)
                 except NonElaborata as errore:
@@ -225,7 +250,11 @@ class ClienteModelli:
                     await self._registra(ricerca_id, d, p, voce, grezza)
                     return grezza
                 if tentativo < MASSIMO_TENTATIVI:
-                    await self._dormi(min(attesa if attesa is not None else 2**tentativo, 60))
+                    pausa = min(attesa if attesa is not None else 2**tentativo, 60)
+                    await self.db.evento(
+                        ricerca_id, "riprova", **traccia.chi, motivo="servizio", attesa=pausa
+                    )
+                    await self._dormi(pausa)
         return NonSvolto("errore", motivo)
 
     async def _prenota(

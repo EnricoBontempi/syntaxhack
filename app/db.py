@@ -68,6 +68,13 @@ CREATE INDEX IF NOT EXISTS spesa_giorno ON spesa(giorno);
 CREATE INDEX IF NOT EXISTS spesa_ricerca ON spesa(ricerca_id);
 CREATE TABLE IF NOT EXISTS cache_http (
   chiave TEXT PRIMARY KEY, fonte TEXT NOT NULL, dati TEXT NOT NULL, letta TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS avvii (
+  chiave TEXT PRIMARY KEY,
+  ricerca_id TEXT NOT NULL REFERENCES ricerche(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS valutazioni (
+  ricerca_id TEXT NOT NULL REFERENCES ricerche(id) ON DELETE CASCADE,
+  persona_id TEXT NOT NULL, ruolo TEXT NOT NULL, dati TEXT NOT NULL, aggiornata TEXT NOT NULL,
+  PRIMARY KEY (ricerca_id, persona_id, ruolo));
 CREATE TABLE IF NOT EXISTS esclusi (
   id TEXT PRIMARY KEY, nome TEXT NOT NULL, dati TEXT NOT NULL, quando TEXT NOT NULL);
 """
@@ -228,7 +235,7 @@ class Database:
             "INSERT INTO eventi(ricerca_id,quando,tipo,dati) SELECT ?,?,?,? "
             "WHERE EXISTS(SELECT 1 FROM ricerche WHERE id=?)",
             ricerca_id,
-            adesso(),
+            datetime.now(UTC).isoformat(timespec="milliseconds"),
             tipo,
             json.dumps(dati, ensure_ascii=False),
             ricerca_id,

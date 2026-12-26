@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request, Response
 
-from app.api import accesso, eventi, ricerche
+from app.api import accesso, dettagli, eventi, ricerche
 from app.api.link import ControlloLink
 from app.avvio import Sistema, costruisci
 from app.config import RADICE, Config
@@ -81,6 +81,7 @@ def crea_app(
     app.include_router(accesso.rotte)
     app.include_router(ricerche.rotte)
     app.include_router(eventi.rotte)
+    app.include_router(dettagli.rotte)
     interfaccia = RADICE / "web" / "dist"
     if interfaccia.is_dir():
         app.frontend("/", directory=interfaccia, fallback="index.html")

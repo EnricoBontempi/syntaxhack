@@ -1,5 +1,7 @@
 """Il dossier in Markdown: si legge senza il prodotto e si apre ovunque."""
 
+import csv
+import io
 import re
 from typing import Any
 
@@ -22,6 +24,12 @@ TESTI: dict[str, dict[str, str]] = {
         "non_posso_stabilirlo": "Non posso stabilirlo", "non_richiesto": "Non riesaminato",
         "ruolo": "Ruolo", "identita": "Identità",
         "aperta": "aperto", "risolta": "risolto",
+        "inventato": "Dati dimostrativi: persone, lavori e giudizi sono inventati.",
+        "valutazioni": "Note di chi ha letto",
+        "a_parte": "Giudizi umani, separati da ciò che ha scritto il motore.",
+        "decisione": "Orientamento", "nota": "Nota", "contattare": "Da contattare",
+        "da_valutare": "Da valutare", "non_adatto": "Non adatto a questo ruolo",
+        "concordo": "Concordo", "dubbio": "Ho un dubbio", "non_concordo": "Non concordo",
     },
     "en": {
         "titolo": "Dossier", "creato": "Created on", "requisiti": "Confirmed requirements",
@@ -41,6 +49,12 @@ TESTI: dict[str, dict[str, str]] = {
         "non_posso_stabilirlo": "Cannot establish", "non_richiesto": "Not reviewed",
         "ruolo": "Role", "identita": "Identity",
         "aperta": "open", "risolta": "settled",
+        "inventato": "Demo data: people, works and judgements are invented.",
+        "valutazioni": "Reviewer notes",
+        "a_parte": "Human judgement, kept separate from what the engine wrote.",
+        "decisione": "Decision", "nota": "Note", "contattare": "Worth contacting",
+        "da_valutare": "Needs a closer look", "non_adatto": "Not a match for this role",
+        "concordo": "Agree", "dubbio": "Unsure", "non_concordo": "Disagree",
     },
 }
 
@@ -53,9 +67,10 @@ def _esito(r: dict[str, Any], t: dict[str, str]) -> str:
     return t[r["esito"]] if r["esito"] else f"- ({t[r['motivo_mancante'] or 'non_cercato']})"
 
 
-def markdown(d: dict[str, Any]) -> str:
+def markdown(d: dict[str, Any], *, inventato: bool = False) -> str:
     t = TESTI.get(d["lingua"], TESTI["en"])
     righe = [f"# {t['titolo']}: {d['titolo']}", "", f"{t['creato']} {d['creato'][:10]}", "",
+             *([f"> **{t['inventato']}**", ""] if inventato else []),
              f"## {t['requisiti']}", ""]
     for r in d["requisiti"]:
         nota = "" if r["verificabile"] else f" ({t['non_verificabile']}: {r['perche_no']})"
@@ -149,3 +164,67 @@ def _scheda(p: dict[str, Any], t: dict[str, str]) -> list[str]:
         righe.append(f"- **[{etichetta}]** {x['titolo']}, {x['data_fonte']}, {t['letta']} "
                      f"{x['data_lettura']}. {estratti} {x['url']}")
     return [*righe, ""]
+
+
+def valutazioni(d: dict[str, Any], note: dict[str, dict[str, Any]]) -> str:
+    """Una sezione a parte, dopo il dossier: un giudizio umano non si confonde con le prove."""
+    t = TESTI.get(d["lingua"], TESTI["en"])
+    testi = {r["id"]: r["testo"] for r in d["requisiti"]}
+    righe = ["", f"## {t['valutazioni']}", "", f"_{t['a_parte']}_", ""]
+    for p in d["persone"]:
+        if (v := note.get(p["id"])) is None:
+            continue
+        righe += [f"### {p['nome']}", ""]
+        if v["decisione"]:
+            righe += [f"**{t['decisione']}:** {t[v['decisione']]}", ""]
+        if v["nota"]:
+            righe += [*(f"> {x}" for x in v["nota"].splitlines()), ""]
+        for id_, x in v["requisiti"].items():
+            parti = [t[x["parere"]] if x["parere"] else "", _cella(x["nota"])]
+            righe.append(f"- {testi.get(id_, id_)}: {'. '.join(filter(None, parti))}")
+        righe.append("")
+    return "\n".join(righe)
+
+
+COLONNE = [
+    "rank", "person", "orcid", "affiliation", "requirement", "type", "outcome",
+    "papers", "theses", "skeptic", "evidence", "links",
+]
+COLONNE_UMANE = ["reviewer_decision", "reviewer_opinion", "reviewer_note"]
+
+
+def _sicura(valore: Any) -> str:
+    """Un testo che comincia come una formula non deve essere eseguito dal foglio di calcolo."""
+    testo = "" if valore is None else str(valore)
+    return f"'{testo}" if testo.lstrip()[:1] in ("=", "+", "-", "@") else testo
+
+
+def tabella(
+    d: dict[str, Any], note: dict[str, dict[str, Any]] | None = None, *, inventato: bool = False
+) -> str:
+    """Una riga per persona e requisito: si filtra e si ordina in un foglio di calcolo."""
+    t = TESTI["en"]
+    uscita = io.StringIO()
+    foglio = csv.writer(uscita)
+    foglio.writerow([
+        *COLONNE, *(COLONNE_UMANE if note is not None else []), *(["data"] if inventato else [])
+    ])
+    for p in d["persone"]:
+        prove = {x["id"]: x for x in p["prove"]}
+        v = (note or {}).get(p["id"], {})
+        for r in p["requisiti"]:
+            sue = [prove[i] for i in r["prove"] if i in prove]
+            riga = [
+                p["posto"], p["nome"], p["orcid"], _ente(p["enti"][0]) if p["enti"] else "",
+                r["testo"], t[r["tipo"]], _esito(r, t).removeprefix("- ").strip("()"),
+                t[r["fonti"]["paper"]], t[r["fonti"]["tesi"]],
+                t[r["scettico"]["valore"]] if r["scettico"] else t["non_richiesto"],
+                " | ".join(x["estratto"] for x in sue),
+                " ".join(dict.fromkeys(x["url"] for x in sue)),
+            ]
+            if note is not None:
+                x = v.get("requisiti", {}).get(r["requisito_id"], {})
+                riga += [t.get(v.get("decisione", ""), ""), t.get(x.get("parere", ""), ""),
+                         " / ".join(filter(None, [x.get("nota"), v.get("nota")]))]
+            foglio.writerow([*map(_sicura, riga), *(["invented demo data"] if inventato else [])])
+    return "\ufeff" + uscita.getvalue()

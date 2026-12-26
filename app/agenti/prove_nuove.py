@@ -7,6 +7,7 @@ from app.fonti.http import Chi
 from app.fonti.strumenti import Compito, esegui
 from app.fonti.testo_completo import Testo, apri, disponibile, paragrafi_utili
 from app.modelli import Lavoro, Prova, Requisito, Richiesta, StatoRequisito
+from app.osserva import passaggio
 from app.regole.esiti import diretta, posizione
 from app.testi import termini_presenti
 
@@ -23,7 +24,11 @@ async def cerca(s: Strumenti, f: Fascicolo, scambio: int) -> list[Prova]:
         if q.stato != "non_cercato" or q.motivo:  # già conclusa prima di un'interruzione
             nuove += await s.db.leggi_molti(Prova, f.persona.ricerca_id, q.prove)
         else:
-            nuove += await _una(s, f, q)
+            agente = "fonte_paper" if q.fonte == "paper" else "fonte_tesi"
+            async with passaggio(
+                s.db, f.persona.ricerca_id, agente, f"prove-{q.id}", f.persona.id
+            ):
+                nuove += await _una(s, f, q)
     return nuove
 
 

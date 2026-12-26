@@ -14,6 +14,7 @@ from app.db import adesso
 from app.grafo.persona import grafo_persona
 from app.grafo.stato import StatoPersona, StatoRicerca
 from app.modelli import Persona
+from app.osserva import passaggio
 
 
 def grafo_ricerca(s: Strumenti, checkpointer: Any = None) -> Any:
@@ -26,6 +27,11 @@ def grafo_ricerca(s: Strumenti, checkpointer: Any = None) -> Any:
         rid = st["ricerca_id"]
         await passo(rid, "requisiti")
         esito = await requisiti.estrai(s, rid)
+        if (await s.db.ricerca(rid) or {}).get("fermata"):
+            # Fermata mentre leggeva: non si chiede la conferma di un lavoro annullato.
+            await s.db.aggiorna_ricerca(rid, stato="annullata", finita=adesso())
+            await passo(rid, "annullata")
+            return {"avvio": "annullata"}
         if esito == "ok":
             await requisiti.giudica_fonti(s, rid)
             await s.db.aggiorna_ricerca(rid, stato="da_confermare")
@@ -46,11 +52,13 @@ def grafo_ricerca(s: Strumenti, checkpointer: Any = None) -> Any:
         return {"gruppo": 0}
 
     async def nodo_paper(st: StatoRicerca) -> dict[str, Any]:
-        stati = await fonte_paper.cerca(s, st["ricerca_id"])
+        async with passaggio(s.db, st["ricerca_id"], "fonte_paper", "ricerca"):
+            stati = await fonte_paper.cerca(s, st["ricerca_id"])
         return {"fonti": {r: {"paper": x} for r, x in stati.items()}}
 
     async def nodo_tesi(st: StatoRicerca) -> dict[str, Any]:
-        stati = await fonte_tesi.cerca(s, st["ricerca_id"])
+        async with passaggio(s.db, st["ricerca_id"], "fonte_tesi", "ricerca"):
+            stati = await fonte_tesi.cerca(s, st["ricerca_id"])
         return {"fonti": {r: {"tesi": x} for r, x in stati.items()}}
 
     async def nodo_unione(st: StatoRicerca) -> dict[str, Any]:
@@ -64,7 +72,8 @@ def grafo_ricerca(s: Strumenti, checkpointer: Any = None) -> Any:
             await passo(rid, "senza_fonti")
             return {"nessuna_fonte": True}
         await passo(rid, "unione")
-        await agente_unione.unisci_profili(s, rid)
+        async with passaggio(s.db, rid, "unione", "confronto"):
+            await agente_unione.unisci_profili(s, rid)
         await passo(rid, "lettura")
         return {"nessuna_fonte": False}
 

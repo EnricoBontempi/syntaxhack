@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any
 
 from app.agenti import redazione
-from app.agenti.base import Strumenti
+from app.agenti.base import Strumenti, lingua_di
 from app.agenti.esame import sciogli_rimandi
 from app.agenti.giudizio import Esame, leggi_esame
 from app.agenti.percorso import data_leggibile
@@ -21,6 +21,7 @@ from app.modelli import (
     Requisito,
     Richiesta,
     StatoRequisito,
+    Turno,
     Unione,
 )
 from app.regole.ingresso import ordina
@@ -67,6 +68,7 @@ async def componi(s: Strumenti, ricerca_id: str) -> dict[str, Any]:
         "limiti": await _limiti(s, ricerca, persone, esami, requisiti, len(schede), lingua),
         "numeri": _numeri(persone, esami, ricerca),
         "persone": schede,
+        "parziale": await _parziale(s, ricerca),
         "escluse_dopo_esame": _escluse(esami),
         "spesa": await s.registro.riepilogo(ricerca_id),
     }
@@ -76,6 +78,39 @@ async def componi(s: Strumenti, ricerca_id: str) -> dict[str, Any]:
             (ricerca_id, dossier["creato"], json.dumps(dossier, ensure_ascii=False)),
         )
     return dossier
+
+
+async def _parziale(s: Strumenti, ricerca: dict[str, Any]) -> list[str]:
+    """Perché manca una parte del lavoro previsto. Vuoto se è arrivato in fondo."""
+    rid, motivi = ricerca["id"], []
+    if ricerca["fermata"]:
+        motivi.append("fermata")
+    turni = [t for t in await s.db.leggi(Turno, rid) if t.stato == "non_svolto"]
+    tetti = {str(t.motivo) for t in turni if t.motivo in ("tetto_ricerca", "tetto_giorno")}
+    motivi += sorted(tetti)
+    stati = await s.db.leggi(StatoRequisito, rid)
+    for fonte in FONTI:
+        suoi = [x for x in stati if x.fonte == fonte]
+        if suoi and all(x.stato in ("errore", "non_cercato") for x in suoi):
+            motivi.append(f"fonte_{fonte}")
+    if any(t.persona_id and t.motivo not in ("fermata", *tetti) for t in turni):
+        motivi.append("esami")
+    return motivi
+
+
+def motivi_parziale(d: dict[str, Any], fermata: bool) -> list[str]:
+    """I dossier scritti prima di questo campo lo dicono solo nei limiti."""
+    if "parziale" in d:
+        return d["parziale"]
+    detto = any(x.startswith(("Partial dossier", "Dossier parziale")) for x in d["limiti"])
+    return ["fermata"] if fermata or detto else []
+
+
+async def scheda_in_corso(s: Strumenti, ricerca_id: str, persona_id: str) -> dict[str, Any]:
+    """La stessa scheda del dossier, con ciò che si sa in questo momento."""
+    esame = await leggi_esame(s, ricerca_id, persona_id)
+    lingua = await lingua_di(s, ricerca_id)
+    return await _scheda(s, esame, esame.persona.ordine or 0, False, lingua)
 
 
 def _numeri(

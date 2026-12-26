@@ -39,13 +39,16 @@ class Rifiuto:
 
 
 class Registro:
-    def __init__(self, db: Database, config: Config) -> None:
+    def __init__(self, db: Database, config: Config, *, dimostrativo: bool = False) -> None:
+        """`dimostrativo`: la spesa simulata ha un giorno suo e non tocca il tetto vero."""
         self.db = db
+        self._prefisso = "demo:" if dimostrativo else ""
         self.limiti = config.limiti
 
     def giorno(self, quando: datetime | None = None) -> str:
         fuso = ZoneInfo(self.limiti["giorno"]["fuso"])
-        return (quando or datetime.now(UTC)).astimezone(fuso).date().isoformat()
+        giorno = (quando or datetime.now(UTC)).astimezone(fuso).date().isoformat()
+        return self._prefisso + giorno
 
     async def prenota(
         self,

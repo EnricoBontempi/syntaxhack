@@ -24,21 +24,45 @@ IN_CORSO = ("requisiti", "in_corso")
 CONCLUSE = ("finita", "non_partita", "senza_fonti", "annullata", "guasta")
 
 
+class ServiziAssenti(Exception):
+    """Su questo server mancano modelli o fonti veri: non si ripiega su risposte inventate."""
+
+
+class GiaInCorso(Exception):
+    """La stessa ricerca sta già lavorando: non se ne avvia una seconda per sbaglio."""
+
+    def __init__(self, ricerca_id: str) -> None:
+        super().__init__(ricerca_id)
+        self.ricerca_id = ricerca_id
+
+
 class Esecutore:
-    def __init__(self, s: Strumenti, conn: aiosqlite.Connection) -> None:
+    """`demo`: strumenti finti accanto a quelli veri. Ogni ricerca usa sempre i suoi: una vera
+    non può proseguire con risposte inventate, né il contrario."""
+
+    def __init__(
+        self, s: Strumenti, conn: aiosqlite.Connection, demo: Strumenti | None = None
+    ) -> None:
         self.s, self._conn = s, conn
+        self.demo = s if s.config.llm_modo == "finto" else demo
         self._memoria = AsyncSqliteSaver(
             conn, serde=JsonPlusSerializer(allowed_msgpack_modules=[])
         )
         self.grafo = grafo_ricerca(s, self._memoria)
+        self._grafo_demo = (
+            self.grafo if self.demo is s
+            else grafo_ricerca(self.demo, self._memoria) if self.demo else None
+        )
         self._posti = asyncio.Semaphore(INSIEME)
         self._attivita: dict[str, asyncio.Task[None]] = {}
 
     @classmethod
-    async def apri(cls, s: Strumenti, file: Path) -> "Esecutore":
+    async def apri(
+        cls, s: Strumenti, file: Path, demo: Strumenti | None = None
+    ) -> "Esecutore":
         conn = await aiosqlite.connect(file)
         await conn.execute("PRAGMA busy_timeout=5000")
-        esecutore = cls(s, conn)
+        esecutore = cls(s, conn, demo)
         await esecutore._memoria.setup()
         return esecutore
 
@@ -50,16 +74,51 @@ class Esecutore:
         await asyncio.gather(*attive, return_exceptions=True)
         await self._conn.close()
 
+    def strumenti_per(self, finta: bool) -> Strumenti | None:
+        """Vuoto se questo server non ha ciò che serve a quel tipo di ricerca."""
+        if finta:
+            return self.demo
+        return None if self.s.config.llm_modo == "finto" else self.s
+
     # --- comandi --------------------------------------------------------------------------------
 
-    async def nuova(self, titolo: str, testo: str, modo: str) -> str:
+    async def nuova(
+        self, titolo: str, testo: str, modo: str, *, finta: bool | None = None, chiave: str = "",
+        ripeti: bool = True,
+    ) -> str:
+        """`chiave`: lo stesso invio ripetuto restituisce la stessa ricerca. Senza `ripeti`, una
+        ricerca uguale ancora al lavoro solleva GiaInCorso."""
+        if finta is None:
+            finta = self.s.config.llm_modo == "finto"
+        strumenti = self.strumenti_per(finta)
+        if strumenti is None:
+            raise ServiziAssenti
+        fonti = "" if finta else strumenti.config.fonti_modo
         ricerca_id = id_ricerca()
-        await self.s.db.esegui(
-            "INSERT INTO ricerche(id,creata,stato,modo,titolo,testo,dati) VALUES(?,?,?,?,?,?,?)",
-            ricerca_id, adesso(), "requisiti", modo, titolo, testo,
-            # L'avviso "persone inventate" segue la ricerca, non il server che la mostra.
-            json.dumps({"finta": self.s.config.llm_modo == "finto"}),
-        )
+        async with self.s.db.transazione() as conn:
+            if chiave:
+                async with conn.execute(
+                    "SELECT ricerca_id FROM avvii WHERE chiave=?", (chiave,)
+                ) as c:
+                    if vecchia := await c.fetchone():
+                        return vecchia[0]
+            if not ripeti:
+                async with conn.execute(
+                    "SELECT id FROM ricerche WHERE titolo=? AND testo=? AND modo=? AND fermata=0 "
+                    "AND stato IN (?,?) AND COALESCE(json_extract(dati,'$.finta'),0)=?",
+                    (titolo, testo, modo, *IN_CORSO, int(finta)),
+                ) as c:
+                    if uguale := await c.fetchone():
+                        raise GiaInCorso(uguale[0])
+            await conn.execute(
+                "INSERT INTO ricerche(id,creata,stato,modo,titolo,testo,dati) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (ricerca_id, adesso(), "requisiti", modo, titolo, testo,
+                 # L'avviso "persone inventate" segue la ricerca, non il server che la mostra.
+                 json.dumps({"finta": finta, "modo_fonti": fonti})),
+            )
+            if chiave:
+                await conn.execute("INSERT INTO avvii VALUES(?,?)", (chiave, ricerca_id))
         self._avvia(ricerca_id)
         return ricerca_id
 
@@ -116,6 +175,8 @@ class Esecutore:
         ricerca = await self.s.db.ricerca(ricerca_id)
         if ricerca is None or ricerca["stato"] != "guasta":
             return False
+        if self.strumenti_per(bool(ricerca["dati"].get("finta"))) is None:
+            raise ServiziAssenti
         stato = "in_corso" if ricerca["confermata"] else "requisiti"
         # Due clic insieme: riparte una volta sola.
         if not await self.s.db.esegui(
@@ -123,6 +184,7 @@ class Esecutore:
             stato, ricerca_id,
         ):
             return False
+        await self.s.db.evento(ricerca_id, "ripresa")
         self._avvia(ricerca_id)
         return True
 
@@ -170,7 +232,13 @@ class Esecutore:
         ricerca = await self.s.db.ricerca(ricerca_id)
         if ricerca is None or ricerca["stato"] not in IN_CORSO:
             return
-        foto = await self.grafo.aget_state(config)
+        finta = bool(ricerca["dati"].get("finta"))
+        if self.strumenti_per(finta) is None:
+            await self._guasta(ricerca_id, "servizi_assenti")
+            return
+        grafo = self._grafo_demo if finta else self.grafo
+        assert grafo is not None
+        foto = await grafo.aget_state(config)
         ingresso: Any = None
         if not foto.values:
             ingresso = {"ricerca_id": ricerca_id}
@@ -182,11 +250,15 @@ class Esecutore:
         elif not foto.next:
             return
         async with self._posti if ricerca["confermata"] else asyncio.Semaphore(1):
-            async for _ in self.grafo.astream(
+            async for _ in grafo.astream(
                 ingresso, config, stream_mode="updates", durability="sync"
             ):
                 pass
 
     async def ricomponi(self, ricerca_id: str) -> dict[str, Any]:
         """Riscrive il dossier dai dati salvati, senza cercare nulla di nuovo."""
-        return await dossier.componi(self.s, ricerca_id)
+        ricerca = await self.s.db.ricerca(ricerca_id)
+        strumenti = self.strumenti_per(bool(ricerca and ricerca["dati"].get("finta")))
+        if strumenti is None:
+            raise ServiziAssenti
+        return await dossier.componi(strumenti, ricerca_id)

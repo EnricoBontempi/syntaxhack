@@ -197,10 +197,11 @@ async def rimuovi(
                     f"DELETE FROM {tabella} WHERE ricerca_id=? AND {colonna}=?",
                     (ricerca_id, persona_id),
                 )
-            await conn.execute(
-                "DELETE FROM risposte_modello WHERE ricerca_id=? AND persona_id=?",
-                (ricerca_id, persona_id),
-            )
+            for tabella in ("risposte_modello", "valutazioni"):
+                await conn.execute(
+                    f"DELETE FROM {tabella} WHERE ricerca_id=? AND persona_id=?",
+                    (ricerca_id, persona_id),
+                )
         for ricerca_id, ids in lavori_suoi.items():
             for lavoro_id in ids - di_altri.get(ricerca_id, set()):
                 conti["righe"] += (
@@ -227,7 +228,9 @@ async def rimuovi(
         for rowid in legate:
             await conn.execute("DELETE FROM unioni WHERE rowid=?", (rowid,))
         # Le altre persone restano, senza le parti che citano il nome (coautori, relatori).
-        for tabella in sorted(set(TABELLE.values()) - {"lavori", "persone", "requisiti"}):
+        for tabella in sorted(
+            {*TABELLE.values(), "valutazioni"} - {"lavori", "persone", "requisiti"}
+        ):
             async with conn.execute(f"SELECT rowid, dati FROM {tabella}") as cursore:
                 citano = [(r[0], r[1]) async for r in cursore if _cita(r[1], firme)]
             for rowid, dati in citano:

@@ -83,6 +83,25 @@ class Frequenza:
             await self._dormi(inizio - adesso_)
 
 
+def _ms(inizio: float) -> int:
+    return round((time.monotonic() - inizio) * 1000)
+
+
+def _motivo(fonte: str, errore: ErroreFonte) -> str:
+    return str(errore).removeprefix(f"{fonte}: ")
+
+
+def _quanti(dati: Any) -> int | None:
+    """Quante schede contiene la risposta, se è un elenco."""
+    if not isinstance(dati, dict):
+        return None
+    interna = dati.get("response")
+    dentro = interna if isinstance(interna, dict) else dati
+    possibili = (dentro.get(k) for k in ("results", "docs", "theses"))
+    elenco = next((v for v in possibili if isinstance(v, list)), None)
+    return None if elenco is None else len(elenco)
+
+
 class ClienteFonti:
     def __init__(
         self,
@@ -135,30 +154,43 @@ class ClienteFonti:
         formato: str, limite: str, chiave: str,
     ) -> Lettura:
         if self.modo != "finto" and (trovata := await self._da_cache(chiave)):
+            await self._racconta(chi, fonte, "ok", cache=True, risultati=_quanti(trovata.dati))
             return trovata
         if self.modo == "ripeti":
-            return self._da_cassetta(fonte, chiave)
+            try:
+                registrata = self._da_cassetta(fonte, chiave)
+            except ErroreFonte as errore:
+                await self._racconta(chi, fonte, "errore", motivo=_motivo(fonte, errore))
+                raise
+            await self._racconta(chi, fonte, "ok", cache=True, risultati=_quanti(registrata.dati))
+            return registrata
         voce = await self.registro.chiave_libera(f"fonte/{chi.ricerca_id}/{chi.agente}/{chiave}")
         esito = await self.registro.prenota(
             chi.ricerca_id, chi.agente, costo, voce, voce="fonte", fase=chi.fase,
             persona_id=chi.persona_id,
         )
         if isinstance(esito, Rifiuto):
+            await self._racconta(chi, fonte, "non_cercato", motivo=esito.motivo)
             raise NonCercato(esito.motivo)
+        inizio = time.monotonic()
         try:
-            dati = await self._scarica(fonte, url, parametri, formato, limite)
+            dati = await self._scarica(chi, fonte, url, parametri, formato, limite)
         except ErroreFonte as errore:
             # Senza una risposta chiara non si sa se la lettura è stata pagata.
             if errore.costo_ignoto and costo:
                 await self.registro.chiudi_sconosciuta(voce)
             else:
                 await self.registro.rilascia(voce)
+            await self._racconta(
+                chi, fonte, "errore", motivo=_motivo(fonte, errore), ms=_ms(inizio)
+            )
             raise
         except BaseException:
             if fonte == "openalex":  # le altre fonti sono gratuite: il costo si conosce, è zero
                 await self.registro.chiudi_sconosciuta(voce)
             else:
                 await self.registro.chiudi(voce, 0.0)
+            await self._racconta(chi, fonte, "errore", motivo="tempo scaduto", ms=_ms(inizio))
             raise
         await self.registro.chiudi(voce, self._costo_vero(dati, costo))
         letta = adesso()
@@ -169,7 +201,18 @@ class ClienteFonti:
             )
         if self.modo == "registra":
             self._registra(fonte, chiave, dati, letta)
+        await self._racconta(chi, fonte, "ok", ms=_ms(inizio), risultati=_quanti(dati))
         return Lettura(dati, letta, False)
+
+    async def _racconta(
+        self, chi: Chi, fonte: str, stato: str, *, motivo: str = "", ms: int | None = None,
+        cache: bool = False, risultati: int | None = None,
+    ) -> None:
+        """Una lettura conclusa, per chi osserva. Mai l'indirizzo: può contenere nomi."""
+        await self.db.evento(
+            chi.ricerca_id, "consulta", archivio=fonte, agente=chi.agente, persona=chi.persona_id,
+            stato=stato, motivo=motivo, ms=ms, cache=cache, risultati=risultati,
+        )
 
     @staticmethod
     def _costo_vero(dati: Any, previsto: float) -> float:
@@ -180,7 +223,8 @@ class ClienteFonti:
         return previsto
 
     async def _scarica(
-        self, fonte: str, url: str, parametri: dict[str, str] | None, formato: str, limite: str
+        self, chi: Chi, fonte: str, url: str, parametri: dict[str, str] | None, formato: str,
+        limite: str,
     ) -> Any:
         intestazioni, segreti = self._autorizza(fonte, url)
         tentativi = LIMITI[limite][2]
@@ -216,6 +260,10 @@ class ClienteFonti:
                     with contextlib.suppress(KeyError, ValueError):
                         attesa = min(float(r.headers["Retry-After"]), ATTESA_MASSIMA)
             if n < tentativi:
+                await self.db.evento(
+                    chi.ricerca_id, "riprova", agente=chi.agente, persona=chi.persona_id,
+                    archivio=fonte, motivo=motivo, attesa=round(attesa, 1),
+                )
                 await self._dormi(attesa)
         raise ErroreFonte(f"{fonte}: {motivo}", costo_ignoto=ignoto)
 

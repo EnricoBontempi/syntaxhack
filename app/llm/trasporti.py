@@ -16,6 +16,7 @@ import anthropic
 from anthropic import AsyncAnthropic
 from pydantic import BaseModel
 
+from app.ids import impronta
 from app.llm.prezzi import Token, token_verosimili
 
 
@@ -175,12 +176,17 @@ class TrasportoCoda:
 class TrasportoFinto:
     """Copione per i test e per la modalità senza chiave. `guasti` ha la precedenza."""
 
-    def __init__(self, copione: Callable[[Domanda], Any | Awaitable[Any]]) -> None:
-        self._copione = copione
+    def __init__(
+        self, copione: Callable[[Domanda], Any | Awaitable[Any]], *, ritmo: float = 0.0
+    ) -> None:
+        self._copione, self._ritmo = copione, ritmo
         self.chiamate: list[Domanda] = []
 
     async def chiama(self, d: Domanda) -> Grezza:
         self.chiamate.append(d)
+        if self._ritmo:
+            # Tempi diversi ma sempre uguali per la stessa domanda.
+            await asyncio.sleep(self._ritmo * (0.5 + int(impronta(d.chiave)[:4], 16) / 0xFFFF))
         esito = self._copione(d)
         if isinstance(esito, Awaitable):
             esito = await esito

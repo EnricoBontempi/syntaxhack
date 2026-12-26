@@ -40,6 +40,7 @@ class Config:
     segreto_cookie: str = field(default="", repr=False)
     senza_password: bool = False
     contatto_rimozione: str = ""
+    ritmo_demo: float = 0.0  # secondi per risposta finta: la demo si può seguire con gli occhi
     limiti: dict[str, Any] = field(default_factory=lambda: _toml("limiti.toml"))
     prezzi: dict[str, Any] = field(default_factory=lambda: _toml("prezzi.toml"))
     agenti: dict[str, Any] = field(default_factory=lambda: _toml("agenti.toml"))
@@ -57,6 +58,7 @@ class Config:
             segreto_cookie=os.environ.get("SEGRETO_COOKIE", ""),
             senza_password=os.environ.get("SENZA_PASSWORD") == "1",
             contatto_rimozione=os.environ.get("CONTATTO_RIMOZIONE", ""),
+            ritmo_demo=float(os.environ.get("RITMO_DEMO") or 2.0),
         )
         if tetto := os.environ.get("TETTO_GIORNO_USD"):
             config.limiti["giorno"]["usd"] = float(tetto)

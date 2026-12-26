@@ -205,6 +205,8 @@ class Turno(Riga):
     motivo: MotivoTurno | None = None
     inizio: str
     fine: str
+    ms: int | None = None  # misurato; vuoto se la risposta era già in archivio
+    tentativi: int = 0  # richieste partite davvero verso il modello
 
 
 class StatoRequisito(Riga):

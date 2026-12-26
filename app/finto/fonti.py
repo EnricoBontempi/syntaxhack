@@ -1,5 +1,6 @@
 """Un OpenAlex, un HAL, un theses.fr e un arXiv finti: rispondono con le persone inventate."""
 
+import asyncio
 import json
 import re
 from collections.abc import Iterable
@@ -103,5 +104,13 @@ class FontiFinte:
                               headers={"Content-Type": "application/json"})
 
 
-def trasporto(guaste: Iterable[str] = ()) -> httpx.MockTransport:
-    return httpx.MockTransport(FontiFinte(guaste))
+def trasporto(guaste: Iterable[str] = (), ritmo: float = 0.0) -> httpx.MockTransport:
+    fonti = FontiFinte(guaste)
+    if not ritmo:
+        return httpx.MockTransport(fonti)
+
+    async def con_calma(r: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(ritmo / 5)
+        return fonti(r)
+
+    return httpx.MockTransport(con_calma)
