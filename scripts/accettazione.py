@@ -18,7 +18,8 @@ from pathlib import Path
 
 from app.config import RADICE, Config
 from app.db import Database
-from app.modelli import Lavoro, Unione
+from app.modelli import Lavoro, Persona, Unione
+from app.unione.nomi import compatibili
 from scripts.controlla_dossier import completi, controlla
 
 
@@ -76,6 +77,7 @@ async def misura(config: Config) -> str:
             "WHERE stimato=0 GROUP BY giorno)")
         vecchie = await db.riga(
             "SELECT COUNT(*) AS n FROM ricerche WHERE creata < datetime('now','-90 days')")
+        a2 = await copertura(db, config.dati / "attesi", ricerche)
         unioni = [u for r in ricerche for u in await db.leggi(Unione, r["id"])]
     finally:
         await db.chiudi()
@@ -87,6 +89,8 @@ async def misura(config: Config) -> str:
         return "sì" if bene else "**no**"
 
     voci = [
+        ("A1", "Candidati che il team contatterebbe", "da fare", "Lo giudica il team: schede"),
+        ("A2", "Nomi attesi raccolti e in lista", *a2),
         ("A3", "Affermazioni con link, estratto e date",
          si(problemi == 0 and prove > 0), f"{prove} prove, {problemi} problemi"),
         ("A4", "Estratti ritrovati nella fonte (parte automatica)", si(problemi == 0),
@@ -120,6 +124,29 @@ async def misura(config: Config) -> str:
           f"{' e altri ' + str(len(set(v)) - 3) if len(set(v)) > 3 else ''} |"
           for r, v in regole.items()), "",
     ])
+
+
+def _attesi(cartella: Path) -> list[list[str]]:
+    righe = [f.read_text("utf-8").splitlines() for f in sorted(cartella.glob("*.txt"))]
+    return [[x.strip() for x in r if x.strip()] for r in righe if any(x.strip() for x in r)]
+
+
+async def copertura(db: Database, cartella: Path, ricerche: list) -> tuple[str, str]:
+    """A2: data/attesi/NOME.txt. Prima riga: il titolo del ruolo. Poi un nome per riga."""
+    esiti, bene = [], True
+    for testa, *nomi in _attesi(cartella):
+        ricerca = next((r for r in ricerche if r["titolo"].casefold() == testa.casefold()), None)
+        if ricerca is None or not nomi:
+            continue
+        persone = await db.leggi(Persona, ricerca["id"])
+        trovati = [[p for p in persone if compatibili(n, p.nome)] for n in nomi]
+        raccolti = sum(bool(t) for t in trovati)
+        in_lista = sum(any(p.stato != "esclusa" for p in t) for t in trovati)
+        bene &= raccolti >= 0.6 * len(nomi) and in_lista >= 0.4 * len(nomi)
+        esiti.append(f"{testa}: {raccolti} raccolti e {in_lista} in lista su {len(nomi)}")
+    if not esiti:
+        return "da fare", "Mancano i nomi scritti dal team in `data/attesi/`"
+    return "sì" if bene else "**no**", "; ".join(esiti)
 
 
 def _completi(config: Config, d: dict) -> dict[str, str]:

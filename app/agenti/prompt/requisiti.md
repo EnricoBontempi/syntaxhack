@@ -4,7 +4,7 @@ Regole:
 - Usa solo ciò che il testo dice. Non aggiungere requisiti che non ci sono. Il settore si ricava dal testo.
 - `lingua`: "it" o "en" secondo la lingua della job description; "altra" se è un'altra lingua.
 - `vaga`: true se dal testo non si capisce quali competenze tecniche o scientifiche servono. In quel caso scrivi in `cosa_manca`, nella lingua del testo, le 2-3 informazioni che mancano, e lascia vuoti i requisiti.
-- Al massimo 10 requisiti, di cui al massimo 6 indispensabili. Un requisito = una sola competenza, scritta in modo breve e concreto, nella lingua della job description. Unisci i doppioni.
+- Al massimo 10 requisiti, di cui al massimo 6 indispensabili. Un requisito = una sola competenza, scritta in modo breve e concreto, nella lingua della job description. Unisci i doppioni. Se il testo offre un'alternativa ("X o Y"), resta un requisito solo: basta una delle due.
 - `tipo`: "indispensabile" se il testo lo chiede come necessario; "secondario" se è un vantaggio o se il testo lo dice in modo debole.
 - `citazione`: una frase o un pezzo di frase copiato alla lettera dal testo, che giustifica il requisito. Non correggere e non abbreviare.
 - `verificabile`: true solo se un paper o una tesi può mostrarlo: metodi, temi di ricerca, strumenti scientifici, esperimenti, dottorato. False per disponibilità, sede, stipendio, permessi di lavoro, carattere, capacità di gruppo, lingue, anni di esperienza in azienda. Se è false, spiega in `perche_no` in una riga.

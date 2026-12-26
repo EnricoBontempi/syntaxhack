@@ -30,7 +30,7 @@ In ordine di importanza.
 | Account e credenziali Fly.io | `fly auth login` sul vostro computer | Demo online con password | `docs/MESSA_ONLINE.md` |
 | `OPENALEX_API_KEY` (gratuita) | Come sopra | Quota più alta e testo completo dei paper aperti | `uv run python scripts/prova_pagata.py fonti` |
 | Contatto per le rimozioni | `CONTATTO_RIMOZIONE` | Pagina di rimozione completa | Aprire `/rimozione` |
-| 5 nomi attesi per ruolo | `data/t0/`, fuori da Git | Misura A2 (copertura) | `uv run python scripts/accettazione.py` |
+| 5 nomi attesi per ruolo | `data/attesi/RUOLO.txt`: prima riga il titolo esatto della ricerca, poi un nome per riga | Misura A2 (copertura) | `uv run python scripts/accettazione.py` |
 | Giudizio del team sui candidati | Schede in `data/accettazione/` | Misure A1, A4, A5 fatte da persone | Come sopra |
 | Controllo dell'esperto di fusione | `scripts/pronte.py segna ID --nota ""` | Toglie l'avviso "not reviewed by a domain expert" | Pagina iniziale |
 
