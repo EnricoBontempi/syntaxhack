@@ -1,0 +1,146 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/source-serif-4/opsz.css';
+@import '@fontsource-variable/source-serif-4/opsz-italic.css';
+
+/* Un solo accento: il verde segna ciò che si può aprire o controllare. */
+@theme inline {
+  --font-sans: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --color-carta: var(--carta);
+  --color-foglio: var(--foglio);
+  --color-inchiostro: var(--inchiostro);
+  --color-tenue: var(--tenue);
+  --color-filo: var(--filo);
+  --color-bordo: var(--bordo);
+  --color-accento: var(--accento);
+  --color-velo: var(--velo);
+  --color-su-accento: var(--su-accento);
+  --color-avviso: var(--avviso);
+  --color-avviso-velo: var(--avviso-velo);
+  --color-errore: var(--errore);
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 66rem;
+}
+
+:root {
+  color-scheme: light dark;
+  --carta: light-dark(#fcfdfc, #0f1513);
+  --foglio: light-dark(#f2f5f3, #171f1c);
+  --inchiostro: light-dark(#14201b, #e7edea);
+  --tenue: light-dark(#53615b, #a2b0aa);
+  --filo: light-dark(#d6ddd9, #2c3834);
+  --bordo: light-dark(#7d8b85, #71817a);
+  --accento: light-dark(#0b5b4a, #74cfb5);
+  --velo: light-dark(#e3efea, #173029);
+  --su-accento: light-dark(#ffffff, #0c1512);
+  --avviso: light-dark(#7a4300, #f0bd74);
+  --avviso-velo: light-dark(#fbf0dd, #2c2314);
+  --errore: light-dark(#a02419, #ff9f91);
+}
+:root[data-tema='light'] { color-scheme: light; }
+:root[data-tema='dark'] { color-scheme: dark; }
+
+@layer base {
+  html {
+    background: var(--carta);
+    color: var(--inchiostro);
+    font-size: 106.25%;
+    line-height: 1.5;
+    font-optical-sizing: auto;
+    -webkit-text-size-adjust: 100%;
+  }
+  body { min-height: 100dvh; font-variant-numeric: lining-nums; }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li, dd { text-wrap: pretty; overflow-wrap: break-word; }
+  button, [role='button'], summary, label, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; border-radius: 2px; }
+  h1:focus, h2:focus { outline: none; }
+  ::selection { background: var(--velo); }
+}
+
+@layer components {
+  .colonna { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.25rem; }
+  @media (min-width: 48rem) { .colonna { padding-inline: 2.5rem; } }
+
+  .titolo-1 { font-size: clamp(2rem, 1.45rem + 2.4vw, 3.35rem); line-height: 1.06; font-weight: 400; letter-spacing: -0.018em; }
+  .titolo-2 { font-size: clamp(1.45rem, 1.25rem + 0.8vw, 1.9rem); line-height: 1.18; font-weight: 450; letter-spacing: -0.01em; }
+  .titolo-3 { font-size: 1.125rem; line-height: 1.35; font-weight: 600; }
+  .piccolo { font-size: 0.875rem; line-height: 1.45; }
+
+  .collegamento { color: var(--accento); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  .collegamento:hover { text-decoration-thickness: 2px; }
+
+  .bottone { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 1.15rem; border-radius: 3px; border: 1px solid var(--bordo); font-weight: 600; line-height: 1.2; background: transparent; color: var(--inchiostro); text-align: center; }
+  .bottone:hover:not(:disabled) { border-color: var(--inchiostro); }
+  .bottone:disabled { opacity: 0.6; }
+  .bottone-primo { background: var(--accento); border-color: var(--accento); color: var(--su-accento); }
+  .bottone-primo:hover:not(:disabled) { background: color-mix(in oklab, var(--accento) 86%, var(--inchiostro)); border-color: transparent; }
+  .bottone-basso { min-height: 2.25rem; padding: 0.3rem 0.8rem; font-size: 0.9375rem; }
+
+  .campo { width: 100%; border: 1px solid var(--bordo); border-radius: 3px; background: var(--carta); color: var(--inchiostro); padding: 0.6rem 0.75rem; line-height: 1.45; }
+  .campo::placeholder { color: var(--tenue); opacity: 1; }
+  .campo:focus-visible { outline-offset: -1px; }
+  .campo[aria-invalid='true'] { border-color: var(--errore); }
+
+  /* [P1], [T1]: il richiamo che apre la prova. */
+  .richiamo { display: inline-flex; align-items: center; min-height: 1.5rem; min-width: 1.5rem; padding: 0 0.12rem; font-weight: 650; font-size: 0.92em; color: var(--accento); border-radius: 2px; white-space: nowrap; }
+  .richiamo:hover { background: var(--accento); color: var(--su-accento); }
+
+  .tabella { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.4; }
+  .tabella th { text-align: left; font-weight: 600; vertical-align: bottom; }
+  .tabella td, .tabella tbody th { vertical-align: top; }
+  .tabella th, .tabella td { padding: 0.65rem 1rem 0.65rem 0; border-bottom: 1px solid var(--filo); }
+  .tabella thead th { border-bottom-color: var(--bordo); font-size: 0.875rem; }
+
+  /* Sul telefono ogni riga diventa una piccola scheda con le etichette accanto. */
+  @media (max-width: 47.99rem) {
+    .impilata, .impilata tbody, .impilata tr, .impilata td, .impilata tbody th { display: block; }
+    .impilata thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .impilata tr { padding: 0.85rem 0; border-bottom: 1px solid var(--filo); }
+    .impilata td, .impilata tbody th { border: 0; padding: 0.15rem 0; }
+    .impilata td[data-nome] { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; }
+    .impilata td[data-nome]::before { content: attr(data-nome); color: var(--tenue); font-size: 0.875rem; }
+  }
+
+  .sezione-scheda { display: grid; gap: 0.35rem 2rem; padding-block: 1.35rem; border-top: 1px solid var(--filo); }
+  @media (min-width: 66rem) { .sezione-scheda { grid-template-columns: 9.5rem minmax(0, 1fr); } }
+
+}
+
+dialog { color: inherit; }
+dialog::backdrop { background: rgb(8 14 12 / 0.45); }
+
+.pannello { position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; max-height: 86dvh; margin: 0; background: var(--carta); border-top: 3px solid var(--accento); overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 48rem) {
+  .pannello { inset: 0 0 0 auto; width: 30rem; height: 100dvh; max-height: none; border-top: 0; border-left: 3px solid var(--accento); }
+}
+.finestra { margin: auto; width: min(30rem, calc(100vw - 2rem)); max-width: none; background: var(--carta); border: 1px solid var(--bordo); border-radius: 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pannello { transition: translate 0.2s ease-out; }
+  .pannello[open] { translate: 0 0; }
+  @starting-style { .pannello[open] { translate: 0 2rem; } }
+  @media (min-width: 48rem) { @starting-style { .pannello[open] { translate: 2rem 0; } } }
+  .battito { animation: battito 1.6s ease-in-out infinite; }
+  @keyframes battito { 50% { opacity: 0.25; } }
+}
+
+.solo-stampa { display: none; }
+
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-tema] { color-scheme: light; --carta: #fff; }
+  html { font-size: 10pt; }
+  .non-stampare { display: none !important; }
+  .solo-stampa { display: block; }
+  .colonna { max-width: none; padding: 0; }
+  .scheda-persona { break-before: page; margin-top: 0 !important; }
+  .sezione-scheda { padding-block: 0.7rem; }
+  tr, blockquote, .intero { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  .richiamo { color: inherit; min-width: 0; }
+  .scorre { overflow: visible !important; }
+  .scorre table { min-width: 0 !important; font-size: 8pt; }
+  .scorre th, .scorre td { position: static !important; min-width: 0 !important; }
+}
