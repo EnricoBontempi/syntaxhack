@@ -29,6 +29,11 @@ Decisi costruendo e provando. Dove questa tabella e il resto del documento non c
 | Oltre a una ricerca per requisito, una per ogni coppia di requisiti indispensabili | Trova chi unisce due competenze nello stesso lavoro: sono i candidati migliori |
 | Il campo del ruolo vale in ogni interrogazione e in ogni confronto di termini | Alla prima ricerca vera "GPU" e "validation" portavano nella lista persone di altri settori |
 | I 120 profili si scelgono con un peso: requisiti rari, firma principale, competenze insieme nello stesso lavoro, quota di lavori nel campo | Contare i requisiti toccati premiava chi ha molti lavori generici. Il peso non compare nel dossier e non ordina i candidati |
+| La lista di 20 si ordina per requisiti dimostrati di persona, poi per numero di lavori che li dimostrano, poi per peso | Confrontati sei ordini sui giudizi di 40 candidati: questo porta più in alto le persone da contattare in tutti e quattro i ruoli |
+| Una tesi senza ente prende quello dell'archivio universitario che la ospita. Gli archivi comuni a più università non contano | Quasi una tesi OpenAlex su quattro non indica l'ente, e senza ente restava separata dai paper del suo autore |
+| Dottorato: una regola sola, scritta nel prompt | A parità di dati, persone diverse ricevevano esiti diversi e questo cambiava la classifica |
+| Avviso quando il profilo dell'archivio mescola più persone | Capita con nomi comuni: chi contatta deve saperlo |
+| L'avviso "persone inventate" segue la ricerca, non il server | Un dossier vero aperto su un server dimostrativo non deve sembrare finto |
 | Tesi trovate da un paper, e paper trovati da una tesi, con id o nome. L'attribuzione resta alla regola di unione | Più prove per persona, nessuna unione in più per il solo nome |
 | Unione più prudente: due candidati per la stessa tesi, o due profili di paper con indizi comuni a molti omonimi, restano separati e segnalati | Un'unione certa sbagliata è il difetto più grave |
 | Testo completo da arXiv in HTML, senza chiave. OpenAlex XML quando c'è la chiave | Lo scettico può chiedere prove anche senza chiave |

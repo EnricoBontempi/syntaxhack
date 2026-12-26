@@ -14,11 +14,13 @@ Una sessione nuova riparte da qui. Regole: `CLAUDE.md`. Contratto: `docs/CONTRAC
 | Tappa | Stato | Provato come |
 |---|---|---|
 | T0 | Fonti vere controllate: OpenAlex e HAL rispondono, theses.fr spesso no | Vero |
-| T1 | Fondamenta, registro della spesa, client dei modelli, fonti, grafo con ripresa | Dati finti e processo ucciso in 10 punti |
-| T2-T4 | Requisiti, fonti, unione, scrematura, scambi con lo scettico, dossier, API | Dati finti; ricerche vere in corso |
-| T5 | Interfaccia in inglese | In corso |
-| T6 | Accesso, rimozione, scadenza, Docker, Fly.io | Dati finti; la messa online aspetta le credenziali |
-| T7 | Accettazione, README, consegna | Da fare |
+| T1 | Fondamenta, registro della spesa, client dei modelli, fonti, grafo con ripresa | Dati finti e processo ucciso in 10 punti. Il client verso l'API a pagamento: solo con risposte finte |
+| T2-T4 | Requisiti, fonti, unione, scrematura, scambi con lo scettico, dossier, API | Ricerche vere su 4 ruoli, con agenti esterni al posto dell'API dei modelli |
+| T5 | Interfaccia in inglese | Browser vero, computer e telefono, con dossier veri |
+| T6 | Accesso, rimozione, scadenza, Docker, Fly.io | Immagine costruita e avviata. Messa online mai provata: mancano le credenziali |
+| T7 | Accettazione, README, testo di consegna | `docs/ACCETTAZIONE.md`. Video e invio restano al team |
+
+Ogni parte importante è stata controllata da agenti che non l'avevano scritta: due revisioni del codice (36 difetti, tutti corretti con un test) e un giudizio dei candidati per ruolo.
 
 ## Da aggiungere
 
@@ -33,6 +35,13 @@ In ordine di importanza.
 | 5 nomi attesi per ruolo | `data/attesi/RUOLO.txt`: prima riga il titolo esatto della ricerca, poi un nome per riga | Misura A2 (copertura) | `uv run python scripts/accettazione.py` |
 | Giudizio del team sui candidati | Schede in `data/accettazione/` | Misure A1, A4, A5 fatte da persone | Come sopra |
 | Controllo dell'esperto di fusione | `scripts/pronte.py segna ID --nota ""` | Toglie l'avviso "not reviewed by a domain expert" | Pagina iniziale |
+
+## Migliorie possibili, dalla più utile
+
+1. Esaminare tutta la lista di 20 e poi scegliere i 10 migliori. Il contratto oggi si ferma ai primi 10 se almeno 5 sono validi. Costa circa il doppio. Lo hanno chiesto due giudici su quattro. È una scelta del team.
+2. Tenere conto del luogo del lavoro e dell'anzianità, con dati pubblici e dichiarati nel dossier.
+3. Unire i profili che l'archivio ha spezzato in due per la stessa persona.
+4. Far controllare allo scettico anche i requisiti secondari: lì si concentrano gli errori rimasti.
 
 ## Decisioni prese e perché
 
