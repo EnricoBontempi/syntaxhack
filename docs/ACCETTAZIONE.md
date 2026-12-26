@@ -14,7 +14,7 @@ Pagina scritta da `scripts/accettazione.py`. Solo numeri, nessun nome.
 | **A8** | Tetto per ricerca, 12 $ | sì | massimo 0.78 $ |
 | **A9** | Tetto giornaliero, 36 $ | sì | spesa vera massima in un giorno: 0.04 $ |
 | **A11** | Superamenti dei tetti | sì | 0 |
-| **A14** | Regole R1-R28 con almeno un test | sì | 81 dichiarazioni nei test |
+| **A14** | Regole R1-R28 con almeno un test | sì | 82 dichiarazioni nei test |
 | **A15** | Ricerche più vecchie di 90 giorni | sì | 0 |
 
 ## Ricerche
@@ -41,7 +41,7 @@ Unioni nelle ricerche: 203 certe, 1190 probabili.
 | R7 | `test_ogni_affermazione_ha_prove_complete_e_vere` |
 | R8 | `test_ogni_guasto_diventa_uno_stato`, `test_richiesta_su_una_fonte_che_non_ha_risposto`, `test_scambi_mai_piu_di_due_e_disaccordo_prudente` e altri 2 |
 | R9 | `test_senza_budget_non_cercato`, `test_un_archivio_solo_spento_riduce_la_copertura`, `test_una_fonte_spenta` |
-| R10 | `test_coppie`, `test_il_tema_comune_a_tutti_non_e_un_indizio` |
+| R10 | `test_coppie`, `test_il_tema_comune_a_tutti_non_e_un_indizio`, `test_l_ente_della_tesi_viene_dal_suo_archivio` |
 | R11 | `test_due_candidati_per_la_stessa_tesi_restano_separati_e_segnalati`, `test_il_dubbio_su_una_tesi_si_vede_anche_dai_paper`, `test_un_profilo_che_mescola_persone_si_segnala` |
 | R12 | `test_ogni_escluso_ha_un_motivo` |
 | R13 | `test_dalla_job_description_al_dossier`, `test_identita_ritirata_esclude_anche_se_chiusa`, `test_un_dubbio_di_identita_aperto_esclude` |

@@ -75,7 +75,21 @@ The code is in Italian, like the product contract in [docs/CONTRACT.md](docs/CON
 
 ## Results so far
 
-RISULTATI
+Four real searches on public sources, 26 December 2026. No API key was available, so AI agents answered the model calls through a file queue (`LLM_MODO=coda`). Other AI agents, who had not built the tool, then judged each dossier as a hiring lead would.
+
+| Role | Would contact | Maybe | No | Outcomes judged wrong | Time |
+|---|---|---|---|---|---|
+| Turbomachinery CFD | 3 | 6 | 1 | 4 of 50 | 29 min |
+| Fusion edge plasma | 5 | 5 | 0 | 9 of 70 | 30 min |
+| Hydrogen combustion | 7 | 2 | 1 | 4 of 46 | 18 min |
+| Lattice Boltzmann on GPU | 4 | 3 | 3 | 4 of 49 | 18 min |
+| **Total** | **19 of 40** | **16** | **5** | **21 of 215** | |
+
+- **Below our own bar.** The target is 70% worth contacting; this is 48%. Only hydrogen combustion reaches it.
+- All 540 extracts were found again in their source text, and the judges found no wrong person.
+- **Not verified yet.** Two later changes, to thesis matching and shortlist order, have unit tests but no completed real search. The table describes the code before them.
+- **Costs are estimates**, $0.54 to $0.78 per search, and too low: they leave out reasoning tokens. The paid API has never been called.
+- No human expert has reviewed these people.
 
 ## Limits
 

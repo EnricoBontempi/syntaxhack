@@ -4,7 +4,7 @@ Una sessione nuova riparte da qui. Regole: `CLAUDE.md`. Contratto: `docs/CONTRAC
 
 ## Come si lavora adesso
 
-- Ramo di lavoro: `t1-fondamenta`. Si unisce in `main` solo con test verdi.
+- Si parte da `main`. Ogni lavoro su un ramo nuovo, unito solo con test verdi.
 - Senza chiavi si usa `LLM_MODO=coda`: ogni chiamata ai modelli diventa un file in `data/coda/richieste/`, e un agente esterno risponde con `scripts/coda.py`. I costi così sono stime, non spesa.
 - Ricerche vere da riga di comando: `scripts/cerca.py`. Dati e dossier in `data/`, mai in Git.
 - Comandi utili in fondo.
@@ -35,6 +35,23 @@ In ordine di importanza.
 | 5 nomi attesi per ruolo | `data/attesi/RUOLO.txt`: prima riga il titolo esatto della ricerca, poi un nome per riga | Misura A2 (copertura) | `uv run python scripts/accettazione.py` |
 | Giudizio del team sui candidati | Schede in `data/accettazione/` | Misure A1, A4, A5 fatte da persone | Come sopra |
 | Controllo dell'esperto di fusione | `scripts/pronte.py segna ID --nota ""` | Toglie l'avviso "not reviewed by a domain expert" | Pagina iniziale |
+
+## Incompleto
+
+Lavoro chiuso il 26 dicembre 2026 su richiesta del team, con un ultimo giro interrotto.
+
+- **Qualità sotto la soglia.** 19 candidati su 40 da contattare secondo giudici AI: 48%, contro il 70% di A1. Numeri nel README.
+- **Due modifiche senza prova su una ricerca vera:** l'ente delle tesi preso dall'archivio che le ospita (`_ente_della_tesi` in `app/fonti/openalex.py`) e il nuovo ordine della lista (`chiave` in `app/agenti/scrematura.py`). Hanno i test. L'ordine è stato confrontato solo sulle risposte archiviate, cioè sugli stessi casi usati per sceglierlo. Le due ricerche che dovevano provarle, turbomacchine e Lattice Boltzmann, sono state fermate a scrematura e lettura. Per ripeterle: `scripts/cerca.py nuova`.
+- **Dossier di turbomacchine e fusione:** fatti prima della regola unica sul dottorato.
+- **Mai provati:** API Anthropic a pagamento, chiave OpenAlex, messa online su Fly.io.
+- **Immagine Docker:** costruita e avviata prima delle ultime modifiche al codice, non dopo.
+
+## Per chi lavora sull'interfaccia
+
+- Codice in `web/src/`: pagine in `pagine/`, pezzi comuni in `componenti/`, tipi delle risposte in `tipi.ts`, chiamate in `api.ts`.
+- Le API stanno in `app/api/`. Con `SENZA_PASSWORD=1` e senza chiavi il server usa persone inventate: basta per costruire e provare ogni pagina.
+- Durante lo sviluppo: server sulla porta 8000, poi `cd web && npm run dev`. Prove nel browser: `npm run build && npm run prova`.
+- Cosa hanno chiesto i giudici: nel dossier stampato mancano alcune riserve dello scettico che nei dati ci sono, e molti pari al primo posto si leggono male.
 
 ## Migliorie possibili, dalla più utile
 
