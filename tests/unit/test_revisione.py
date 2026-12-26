@@ -366,3 +366,13 @@ def test_due_nomi_tolti_non_sono_un_coautore_comune():
 
 async def test_host_malformato(monkeypatch):
     assert await _pubblico("a..b") is False
+
+
+@pytest.mark.regola("R11")
+@pytest.mark.parametrize(("dubbi", "avvisa"), [(1, False), (2, True)])
+def test_un_profilo_che_mescola_persone_si_segnala(dubbi, avvisa):
+    from app.dossier import _unione
+    from app.modelli import Persona
+    p = Persona(ricerca_id="r", id="p", nome="Wei Finto", firme={"a": 0, "b": 0},
+                lavori_dubbi=["x", "y"][:dubbi])
+    assert any("several people" in n for n in _unione([], p, {}, "en")["note"]) is avvisa

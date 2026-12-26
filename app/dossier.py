@@ -334,6 +334,8 @@ def _unione(
         note.append(frase("profili_dubbi", lingua, n=len(dubbie), note=perche))
     if p.lavori_dubbi:
         note.append(frase("lavori_dubbi", lingua, n=len(p.lavori_dubbi)))
+        if len(p.lavori_dubbi) >= len(p.firme):
+            note.append(frase("profilo_misto", lingua))
     if probabili:
         indizi: dict[str, str] = {}
         for u in probabili:

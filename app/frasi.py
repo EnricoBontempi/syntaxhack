@@ -103,6 +103,12 @@ FRASI: dict[str, dict[str, str]] = {
         "it": "Più profili ugualmente compatibili.", "en": "Several equally compatible profiles."
     },
     "gruppo_discorde": {"it": "Indizi discordi.", "en": "Conflicting clues."},
+    "profilo_misto": {
+        "it": "Attenzione: nell'archivio questo profilo mescola probabilmente più persone con lo "
+        "stesso nome. Controllare le prove prima di contattare.",
+        "en": "Caution: this author profile in the index probably mixes several people with the "
+        "same name. Check the evidence before making contact.",
+    },
     "lavori_dubbi": {
         "it": "Lavori attribuiti dallo stesso archivio ma scollegati dagli altri: {n}. "
         "Non sono stati usati come prova.",
