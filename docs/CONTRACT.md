@@ -1,8 +1,6 @@
 # Contratto di prodotto
 
-Versione 1, 26 dicembre 2026. Prodotto: Talent Dossier (nome provvisorio).
-
-"Assunzione" segna una scelta fatta da chi scrive. "Da confermare" segna un numero proposto e non ancora approvato.
+Versione 2, 26 dicembre 2026. Prodotto: Talent Dossier (nome provvisorio).
 
 ## 1. Problema, cliente e promessa
 
@@ -24,7 +22,7 @@ Versione 1, 26 dicembre 2026. Prodotto: Talent Dossier (nome provvisorio).
 6. Segue l'avanzamento: fonti consultate, errori, persone trovate, spesa.
 7. Apre il dossier, confronta i candidati e riapre le prove.
 
-Assunzione: l'utente può fermare la ricerca e ricevere un dossier parziale. Assunzione: il dossier è nella lingua della job description, gli estratti restano in lingua originale.
+L'utente può fermare la ricerca e ricevere un dossier parziale. Il dossier è nella lingua della job description, gli estratti restano in lingua originale.
 
 ## 3. Regole
 
@@ -47,21 +45,23 @@ Assunzione: l'utente può fermare la ricerca e ricevere un dossier parziale. Ass
 
 **Persone**
 
-- **R10.** Due profili si uniscono solo con una prova forte, visibile nel dossier. Il nome uguale non basta mai.
-- **R11.** I casi dubbi restano separati e segnalati.
+- **R10.** L'unione di due profili ha tre esiti: certa, probabile o separati. Il solo nome non basta mai.
+- **R11.** Un'unione probabile entra nel dossier con un avviso e con i suoi indizi. I casi dubbi che restano separati sono segnalati.
 - **R12.** Chi è escluso nella scrematura ha un motivo scritto.
-- **R13.** Il dossier contiene da 0 a 10 persone. La soglia di ingresso non si abbassa per riempirlo.
-- **R14.** Entra nel dossier solo chi è stato esaminato da competenza, percorso e scettico.
+- **R13.** Il dossier contiene da 0 a 10 persone. Entra chi ha almeno metà dei requisiti indispensabili verificabili dimostrati e nessun dubbio aperto sull'identità. La soglia non si abbassa per riempire il dossier.
+- **R14.** Entra nel dossier solo chi è stato esaminato da competenza, percorso e scettico. Se ne esaminano 10; altre 10 solo se i candidati validi sono meno di 5.
 
-*Prova forte* (assunzione): lo stesso identificativo pubblico di ricercatore sui due lavori, oppure un lavoro che indica l'altro come proprio, per esempio una tesi che elenca i paper dell'autore.
+*Unione certa*: lo stesso identificativo pubblico di ricercatore sui due lavori, oppure un lavoro che indica l'altro come proprio, per esempio una tesi che elenca i paper dell'autore. *Unione probabile*: nome compatibile più almeno due indizi concordi tra ente, coautori o relatore, tema, anni. *Separati*: tutti gli altri casi.
+
+*Candidato valido*: chi supera la soglia di R13. *Dubbio aperto sull'identità*: lo scettico contesta che una prova appartenga alla persona e la risposta non lo risolve. L'avviso di unione probabile, da solo, non esclude nessuno.
 
 **Lavoro degli agenti**
 
 - **R15.** Ogni fonte ha un suo agente. Gli agenti delle fonti lavorano in parallelo.
 - **R16.** Competenza e percorso non vedono i risultati l'uno dell'altro.
-- **R17.** Lo scettico scrive un parere su ogni requisito indispensabile verificabile: confermo, contesto o non posso stabilirlo.
+- **R17.** Lo scettico scrive un parere su ogni requisito indispensabile verificabile e sull'identità della persona: confermo, contesto o non posso stabilirlo.
 - **R18.** Per ogni persona ci sono al massimo due scambi. Uno scambio è un gruppo di obiezioni dello scettico più le risposte.
-- **R19.** Se il disaccordo resta, vale l'esito più prudente e il dubbio compare nel dossier (assunzione).
+- **R19.** Se il disaccordo resta, vale l'esito più prudente e il dubbio compare nel dossier.
 - **R20.** Gli agenti comunicano solo con richieste e obiezioni strutturate, tutte registrate. Non c'è chat libera.
 
 **Budget**
@@ -86,24 +86,26 @@ Fase 1: agenti delle fonti. Fase 2: competenza, percorso e scettico, per ogni pe
 |---|---|---|---|---|
 | **Requisiti** | Posizione e job description | Requisiti e giudizio sulle fonti | Avviare la ricerca o aggiungere requisiti assenti dal testo | L'utente conferma |
 | **Fonte: paper** e **Fonte: tesi** (due agenti) | Requisiti confermati; poi richieste dello scettico | Persone, lavori, prove, stato della fonte | Giudicare le persone o usare altre fonti | Ha esaurito le ricerche utili |
-| **Unione profili** | Tutte le persone trovate | Profili uniti con la prova; casi dubbi | Unire per somiglianza o per nome | Ha confrontato tutti i possibili doppioni |
-| **Scrematura** | Centinaia di profili | Circa 20 persone e i motivi di esclusione | Cercare nuove prove o assegnare esiti | Ha letto tutti i profili |
+| **Unione profili** | Tutte le persone trovate | Unioni certe e probabili con le prove; casi dubbi | Unire per il solo nome | Ha confrontato tutti i possibili doppioni |
+| **Scrematura** | Centinaia di profili | Una lista ordinata di massimo 20 persone e i motivi di esclusione | Cercare nuove prove o assegnare esiti | Ha letto tutti i profili |
 | **Competenza** | Una persona, le sue prove, i requisiti | Un esito motivato per requisito | Vedere il lavoro di percorso; usare fatti senza prova | Ogni requisito verificabile è trattato |
 | **Percorso** | Una persona e le sue prove | Ruolo, fase di carriera, indizi di mobilità | Vedere il lavoro di competenza; stimare l'età | La storia professionale è ricostruita o i vuoti sono segnalati |
 | **Scettico** | Risultati di competenza e percorso | Pareri, obiezioni, richieste di prove | Cercare da solo o riscrivere il lavoro altrui | Non ha più obiezioni o sono finiti due scambi |
-| **Redazione** (assunzione) | Risultati finali | Il dossier | Aggiungere fatti o cambiare esiti | Il dossier è completo |
+| **Redazione** | Risultati finali | Il dossier | Aggiungere fatti o cambiare esiti | Il dossier è completo |
+
+**Quante persone.** La fase 2 esamina le prime 10 persone della lista. Se i candidati validi sono meno di 5, esamina anche le altre 10. Poi si ferma.
 
 **Prove nuove.** Solo lo scettico può chiederle. Ogni agente delle fonti tiene da parte una quota di budget per queste richieste. Se la quota finisce, la richiesta risulta "non cercato".
 
 **Risposte allo scettico.** Chi riceve un'obiezione può ritirare, correggere o difendere l'affermazione, sempre citando prove.
 
-**Ordine dei candidati (assunzione).** Lo decide una regola fissa: più requisiti indispensabili dimostrati, poi più parziali, poi meno dubbi aperti. A parità, i candidati sono dichiarati pari.
+**Ordine dei candidati.** Lo decide una regola fissa: più requisiti indispensabili dimostrati, poi più parziali, poi meno dubbi aperti. A parità, i candidati sono dichiarati pari.
 
 ## 5. Contenuto del dossier
 
 **In apertura:** ruolo, requisiti confermati, fonti usate con il loro stato, limiti, confronto tra i candidati. I limiti elencano i requisiti non verificabili e dicono quante persone non sono state esaminate fino in fondo, e perché.
 
-**Per ogni persona:** chi è e fase di carriera; perché lei, in due righe; requisiti con prove; dubbi dello scettico; indizi pubblici di mobilità; lavoro da citare per contattarla.
+**Per ogni persona:** chi è e fase di carriera; perché lei, in due righe; requisiti con prove; dubbi dello scettico; esito dell'unione dei profili, con l'avviso se è probabile; indizi pubblici di mobilità; lavoro da citare per contattarla.
 
 Gli indizi di mobilità sono fatti con una data, mai una previsione. Se mancano, si scrive "nessun indizio trovato".
 
@@ -121,9 +123,11 @@ Gli indizi di mobilità sono fatti con una data, mai una previsione. Se mancano,
 > | Confronto con esperimenti | Indispensabile | Parziale [P1] | Trovato | Non trovato | Contesto |
 > | Calcolo su GPU | Secondario | Non trovato | Non trovato | Errore della fonte | Non richiesto |
 >
+> **Ingresso nel dossier:** 1 requisito indispensabile dimostrato su 2 verificabili, nessun dubbio aperto sull'identità.
+>
 > **Dubbio dello scettico:** il confronto riguarda un solo caso [P1]. Competenza aveva scritto "dimostrato", poi ha corretto in "parziale".
 >
-> **Unione dei profili:** la tesi elenca il paper tra i lavori dell'autrice [T1].
+> **Unione dei profili:** certa. La tesi elenca il paper tra i lavori dell'autrice [T1].
 >
 > **Indizi di mobilità:** il progetto che la finanzia termina a giugno 2027 [P1].
 >
@@ -133,14 +137,20 @@ Gli indizi di mobilità sono fatti con una data, mai una previsione. Se mancano,
 > - **[T1]** Tesi, 12 marzo 2024, letta il 20 dicembre 2026. "Proponiamo un nuovo modello di turbolenza per la zona vicina alla parete." "Lavori dell'autrice: Flussi a parete, in preparazione." https://esempio.invalid/tesi
 > - **[P1]** Paper "Flussi a parete", 3 settembre 2025, letto il 20 dicembre 2026. "A. Inventati, ricercatrice post-dottorato, Università di Esempio." "I risultati di calcolo sono confrontati con un solo caso sperimentale." "Finanziato fino a giugno 2027." https://esempio.invalid/paper
 
+Se la tesi non elencasse il paper, al posto della riga sull'unione si leggerebbe:
+
+> **Avviso, unione probabile:** tesi e paper hanno un nome compatibile, lo stesso ente e anni coerenti. Nessun identificativo lo conferma: verificare prima di contattare.
+
 ## 6. Quando qualcosa va storto
 
 | Problema | Cosa fa il sistema |
 |---|---|
 | Job description troppo vaga | Chiede cosa manca e non parte |
+| Nessun requisito indispensabile è verificabile | Non parte e chiede di cambiarli |
 | Ruolo poco adatto alle fonti | Lo dice prima della conferma. L'utente può procedere, e il limite resta nel dossier |
 | Una fonte non risponde | Riprova poche volte, segna "errore della fonte" e continua con le altre |
 | Nessuna fonte risponde | Si ferma e lo dice. Non consegna candidati |
+| Meno di 5 candidati validi dopo le prime 10 persone | Ne esamina altre 10, una volta sola |
 | Pochi candidati validi, o nessuno | Consegna solo quelli validi e spiega cosa mancava |
 | Budget di un agente finito | Segna "non cercato" ciò che resta |
 | Tetto della ricerca raggiunto | Non avvia altro lavoro. Scrive un dossier parziale con una quota messa da parte dall'inizio |
@@ -151,26 +161,27 @@ Gli indizi di mobilità sono fatti con una data, mai una previsione. Se mancano,
 
 ## 7. Criteri di accettazione
 
-La prova usa 5 ruoli CFD (simulazione dei fluidi), giudicati da due persone del team. **Tutte le soglie sono da confermare** dopo le prime tre ricerche misurate.
+La prova usa 5 ruoli CFD (simulazione dei fluidi), giudicati da due persone del team.
 
-| | Criterio | Soglia proposta |
+| | Criterio | Soglia |
 |---|---|---|
 | **A1** | Candidati che il team contatterebbe | Almeno 70% |
-| **A2** | Copertura: 5 nomi adatti per ruolo, scritti prima e tenuti fuori dalla repo | Almeno 3 su 5 raccolti, almeno 2 su 5 dopo la scrematura |
+| **A2** | Copertura: 5 nomi adatti per ruolo, scritti prima e tenuti fuori dalla repo | Almeno 3 su 5 raccolti, almeno 2 su 5 nella lista dei 20 |
 | **A3** | Affermazioni con link, estratto e date | 100% |
 | **A4** | Estratti che si ritrovano nella fonte e sostengono l'affermazione | Almeno 48 su 50 controllati |
-| **A5** | Unioni di profili sbagliate | 0 su 30 controllate |
+| **A5** | Unioni sbagliate su 30 controllate | 0 tra le certe, al massimo 2 tra le probabili |
 | **A6** | Stati corretti in due prove: fonte spenta e budget esaurito | 100% |
 | **A7** | Tempo dalla conferma al dossier | Al massimo 45 minuti in 4 ruoli su 5 |
-| **A8** | Tetto per ricerca | 25 $ |
-| **A9** | Tetto giornaliero, demo compresa | 75 $ |
-| **A10** | Tetto della ricerca dal vivo nella demo | 8 $, al massimo 5 persone approfondite |
+| **A8** | Tetto per ricerca | 12 $ |
+| **A9** | Tetto giornaliero, demo compresa | 36 $ |
+| **A10** | Tetto della ricerca dal vivo nella demo | 5 $, al massimo 5 persone approfondite |
 | **A11** | Superamenti dei tetti | 0 |
-| **A12** | Demo | Almeno 3 ricerche pronte, una sulla fusione, apribili in 3 secondi; una dal vivo |
+| **A12** | Demo con password | Almeno 3 ricerche pronte, una sulla fusione, apribili in 3 secondi; una dal vivo |
 | **A13** | Rimozione di una persona inventata | Sparisce ovunque entro 7 giorni |
 | **A14** | Regole R1-R28 | Tutte "sì" |
+| **A15** | Dati e dossier più vecchi di 90 giorni | 0 |
 
-Divisione proposta dei 25 $: fonti 3 $, unione e scrematura 2 $, fase 2 18 $ (0,90 $ a persona), requisiti e redazione 2 $.
+Divisione dei 12 $: requisiti 0,20 $, fonti 1,50 $, unione e scrematura 0,30 $, fase 2 9,00 $ (0,45 $ a persona, per 20 persone), redazione 1,00 $ messa da parte dall'inizio.
 
 CFD e fusione sono esempi, non limiti del prodotto.
 
@@ -183,37 +194,13 @@ CFD e fusione sono esempi, non limiti del prodotto.
 
 ## 9. Privacy
 
-- Si usano solo informazioni professionali pubbliche.
-- La fase di carriera si descrive con ruoli e date dei lavori, mai con l'età.
-- Dati, dossier e ricerche pronte restano fuori dalla repo.
+- Si usano solo dati professionali pubblici.
+- Il sistema non deduce nulla su età, salute, origine, famiglia o opinioni: la fase di carriera si descrive con ruoli e date.
+- Nella repo non c'è nessun nome reale: dati, dossier e ricerche pronte restano fuori.
+- Un contatto, su una pagina senza password, permette a chiunque di farsi togliere da dossier, ricerche pronte e cache entro 7 giorni.
+- Una lista di esclusione semplice è controllata a ogni ricerca e a ogni apertura di dossier.
 
-**Rimozione.** Un recapito su una pagina pubblica, apribile senza password, permette a chiunque di chiedere la rimozione senza spiegare perché. Il team chiede solo quanto basta per riconoscere la persona. Poi la cancella da dossier, ricerche pronte e cache e la inserisce in una lista di esclusione, controllata a ogni ricerca e a ogni apertura di dossier. La lista contiene il minimo necessario. Se non è chiaro se un profilo sia di una persona esclusa, non viene mostrato.
+## 10. Demo e conservazione
 
-**Richiede un avvocato, prima di usare il prodotto con clienti:**
-
-1. Base legale per raccogliere dati di persone che non lo sanno.
-2. Se, quando e come informarle.
-3. Obblighi delle norme europee sull'IA usata nella selezione del personale.
-4. Uso degli indizi di mobilità.
-5. Tempi di conservazione e lista di esclusione.
-6. Condizioni d'uso delle fonti e pubblicazione degli estratti.
-7. Ruoli e responsabilità tra noi e il cliente.
-
-## 10. Decisioni aperte
-
-1. **Soglia per entrare nel dossier.** Raccomando: almeno metà dei requisiti indispensabili verificabili dimostrati, e nessun dubbio aperto sull'identità.
-2. **Chi può aprire la demo.** Raccomando: link riservato con password, invisibile ai motori di ricerca. Non servono account.
-3. **Quanto conservare dati e dossier.** Raccomando: 90 giorni, poi cancellazione. Le ricerche pronte si rifanno alla scadenza.
-4. **Chi gestisce le rimozioni.** Raccomando: un indirizzo dedicato e una persona del team responsabile.
-5. **Chi giudica la demo sulla fusione.** Raccomando: un esperto esterno la controlla prima che sia mostrata.
-
-## 11. Obiezioni alle decisioni già prese
-
-Le decisioni restano valide. Questi sono i rischi.
-
-- **Decisione 4, solo paper e tesi.** Favorisce chi lavora nella ricerca. Chi è bravo in azienda e non pubblica resta invisibile. Finché mancano i brevetti, conviene proporre il prodotto solo per ruoli in cui i migliori pubblicano.
-- **Decisioni 6 e 7, circa 20 persone approfondite.** È la spesa maggiore. Nell'unico confronto controllato di Lazarus, un'indagine con più agenti su un caso è costata circa 3 $ e 8 minuti: per 20 persone sarebbero circa 60 $. La quota di 0,90 $ richiede agenti molto più economici. Alternativa: approfondire 10 persone, poi altre 10 solo se servono.
-- **Decisione 7, scettico.** Nello stesso confronto, gli agenti che collaboravano hanno prodotto una sola obiezione su 92 affermazioni. Per questo R17 impone un parere scritto.
-- **Decisione 12, demo online.** Le ricerche pronte mostrano persone reali che non lo sanno. Una pagina aperta a tutti espone loro e noi. Vedi decisione aperta 2.
-- **Decisione 14, demo sulla fusione.** La mostriamo in un campo che non sappiamo giudicare. Un errore evidente per un esperto ci sfuggirebbe. Vedi decisione aperta 5.
-- **Indizi di mobilità nel dossier.** Se sbagliati, possono danneggiare la persona presso il suo datore di lavoro. Se l'avvocato ha dubbi, vanno tolti.
+- La demo è un link con una password semplice, scritta nella pagina di consegna. I motori di ricerca non la indicizzano.
+- Dati, dossier e ricerche pronte si cancellano dopo 90 giorni.
