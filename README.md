@@ -6,9 +6,11 @@ L'utente incolla una posizione e la sua job description, poi conferma i requisit
 
 ## Stato
 
-La repo contiene solo il contratto di prodotto. Il codice e la roadmap tecnica arriveranno dopo.
+La repo contiene contratto, roadmap e regole di lavoro. Il codice non c'è ancora: si parte da T0, la prova dei dati.
 
-**Prima di lavorare su questa repo leggi [docs/CONTRACT.md](docs/CONTRACT.md).** È l'unica fonte di verità: se codice e contratto non coincidono, vale il contratto.
+- **[docs/CONTRACT.md](docs/CONTRACT.md)**: cosa fa il prodotto. È l'unica fonte di verità: se qualcosa non coincide, vale il contratto. Va letto per primo.
+- [docs/ROADMAP.md](docs/ROADMAP.md): scelte tecniche, fonti, architettura, compiti e date.
+- [CLAUDE.md](CLAUDE.md): come lavora chi scrive il codice.
 
 ## Cosa viene da Lazarus
 
