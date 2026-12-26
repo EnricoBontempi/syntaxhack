@@ -28,8 +28,9 @@ def _frase(termine: str) -> str:
     return '"' + re.sub(r"[^\w\s\-/+.]", " ", termine).strip() + '"'
 
 
-def espressione(contesto: list[str], termini: list[str]) -> str:
-    gruppi = [" OR ".join(_frase(t) for t in g if t.strip()) for g in (contesto, termini)]
+def espressione(*insiemi: list[str]) -> str:
+    """Almeno un termine per ogni insieme."""
+    gruppi = [" OR ".join(_frase(t) for t in g if t.strip()) for g in insiemi]
     return " AND ".join(f"({g})" for g in gruppi if g)
 
 
@@ -121,10 +122,11 @@ class OpenAlex:
 
     async def cerca(
         self, chi: Chi, fonte: Fonte, contesto: list[str], termini: list[str], *,
-        ordine: Literal["rilevanza", "data"] = "rilevanza", quanti: int = 100,
+        insieme: list[str] | None = None, ordine: Literal["rilevanza", "data"] = "rilevanza",
+        quanti: int = 100,
     ) -> list[Lavoro]:
         parametri = {
-            "search.title_and_abstract": espressione(contesto, termini),
+            "search.title_and_abstract": espressione(contesto, termini, insieme or []),
             "filter": _filtro(fonte),
             "per_page": str(quanti),
         }

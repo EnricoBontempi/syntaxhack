@@ -61,9 +61,17 @@ def posizione_di(persona: Persona, lavoro: Lavoro) -> str:
 
 
 def tocca(lavoro: Lavoro, requisito: Requisito) -> bool:
-    """Il lavoro contiene almeno un termine del requisito, o l'ha trovato la sua ricerca."""
-    return requisito.id in lavoro.requisiti or bool(
-        termini_presenti(requisito.termini, testo_lavoro(lavoro))
+    """L'ha trovato la ricerca del requisito, oppure contiene un termine suo e uno del campo:
+    una parola come "GPU" o "validation" da sola compare in ogni settore."""
+    if requisito.id in lavoro.requisiti:
+        return True
+    testo = testo_lavoro(lavoro)
+    return bool(termini_presenti(requisito.termini, testo)) and nel_campo(lavoro, requisito)
+
+
+def nel_campo(lavoro: Lavoro, requisito: Requisito) -> bool:
+    return not requisito.contesto or bool(
+        termini_presenti(requisito.contesto, testo_lavoro(lavoro))
     )
 
 

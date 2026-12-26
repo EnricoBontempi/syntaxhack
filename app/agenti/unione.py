@@ -1,5 +1,7 @@
 """Unione dei profili e prima selezione in codice: nessun modello."""
 
+import math
+from collections import defaultdict
 from typing import Any
 
 from app.agenti import fonte_paper, fonte_tesi
@@ -7,6 +9,7 @@ from app.agenti.base import (
     ANNI_RECENTI,
     Strumenti,
     lingua_di,
+    nel_campo,
     posizione_di,
     recente,
     requisiti_attivi,
@@ -89,19 +92,14 @@ def seleziona(
     indispensabili = {r.id for r in requisiti if r.tipo == "indispensabile"}
     tocchi = calcola_tocchi(lavori, requisiti)
     per_id = {x.id: x for x in lavori}
+    pesi = pesi_dei_requisiti(tocchi, indispensabili)
+    campo = {x.id: any(nel_campo(x, r) for r in requisiti) for x in lavori}
     in_gara: list[tuple[tuple[Any, ...], Persona, int]] = []
     for p in persone:
         principali: set[str] = set()
-        tutti: set[str] = set()
-        primi_recenti = 0
         for i in p.firme:
-            suoi = tocchi[i] & indispensabili
-            tutti |= suoi
-            posto = posizione_di(p, per_id[i])
-            if diretta(posto):
-                principali |= suoi
-            if posto == "primo" and suoi and recente(per_id[i].data):
-                primi_recenti += 1
+            if diretta(posizione_di(p, per_id[i])):
+                principali |= tocchi[i] & indispensabili
         if not principali:
             p.stato, p.motivo = "esclusa", frase("nessun_indispensabile", lingua)
         elif not recente(p.ultimo_lavoro):
@@ -110,7 +108,8 @@ def seleziona(
                 "non_recente", lingua, anni=ANNI_RECENTI, ultimo=p.ultimo_lavoro[:4]
             )
         else:
-            chiave = (len(principali), len(tutti), min(primi_recenti, 4), p.ultimo_lavoro, p.id)
+            punti = affinita(p, per_id, tocchi, pesi, campo)
+            chiave = (round(punti, 6), p.ultimo_lavoro, p.id)
             in_gara.append((chiave, p, len(principali)))
     in_gara.sort(key=lambda x: x[0], reverse=True)
     for n, (_, p, coperti) in enumerate(in_gara):
@@ -122,6 +121,45 @@ def seleziona(
                 "fuori_dai_letti", lingua, n=coperti, m=len(indispensabili), quanti=quanti
             )
     return [p for _, p, _ in in_gara[:quanti]]
+
+
+def pesi_dei_requisiti(
+    tocchi: dict[str, set[str]], indispensabili: set[str]
+) -> dict[str, float]:
+    """Un requisito raro nei lavori raccolti distingue le persone più di uno che hanno tutti."""
+    quanti = {r: sum(r in t for t in tocchi.values()) for r in indispensabili}
+    grezzi = {r: math.log(1 + len(tocchi) / (1 + n)) for r, n in quanti.items()}
+    massimo = max(grezzi.values(), default=1.0)
+    return {r: max(g / massimo, 0.3) for r, g in grezzi.items()}
+
+
+VALORE_FIRMA = {"primo": 1.0, "corrispondente": 0.8, "ultimo": 0.4, "medio": 0.3}
+
+
+def affinita(
+    p: Persona, lavori: dict[str, Lavoro], tocchi: dict[str, set[str]],
+    pesi: dict[str, float], campo: dict[str, bool],
+) -> float:
+    """Serve solo a scegliere chi leggere: non compare nel dossier e non ordina i candidati.
+
+    Conta quanti requisiti copre la persona e con quale firma, se li copre insieme nello stesso
+    lavoro, e quanta parte dei suoi lavori è nel campo del ruolo.
+    """
+    migliore: dict[str, float] = defaultdict(float)
+    insieme, primi = 0.0, 0
+    for i in p.firme:
+        x = lavori[i]
+        valore = VALORE_FIRMA.get(posizione_di(p, x), 0.3) * (1.0 if recente(x.data) else 0.6)
+        suoi = tocchi[i] & pesi.keys()
+        for r in suoi:
+            migliore[r] = max(migliore[r], valore)
+        insieme = max(insieme, valore * sum(pesi[r] for r in suoi))
+        primi += posizione_di(p, x) == "primo" and bool(suoi) and recente(x.data)
+    coperti = sum(pesi[r] * v for r, v in migliore.items())
+    nel = sum(campo[i] for i in p.firme)
+    quota = 0.4 + 0.6 * nel / len(p.firme)
+    solidita = 0.7 + 0.1 * min(nel, 3)  # un solo lavoro dice poco di una persona
+    return (coperti + 0.6 * insieme + 0.1 * min(primi, 4)) * quota * solidita
 
 
 async def unioni_di(s: Strumenti, persona: Persona) -> list[Unione]:

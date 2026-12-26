@@ -1,0 +1,15 @@
+.git
+.env*
+data
+dossiers
+runs
+cache
+**/__pycache__
+.venv
+.pytest_cache
+.ruff_cache
+web/node_modules
+web/dist
+web/prove
+tests
+docs

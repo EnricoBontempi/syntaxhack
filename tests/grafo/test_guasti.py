@@ -24,7 +24,7 @@ async def test_una_fonte_spenta(crea, guasta, fonte, altra):
     assert any("was not consulted" in x for x in d["limiti"])
     for p in d["persone"]:
         for r in p["requisiti"]:
-            if r["verificabile"] if "verificabile" in r else True:
+            if r.get("verificabile", True):
                 assert r["fonti"][fonte] in ("errore", "trovato")
 
 

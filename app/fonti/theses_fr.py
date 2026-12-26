@@ -23,13 +23,18 @@ def _nome(p: dict[str, Any]) -> str:
     return f"{p.get('prenom') or ''} {p.get('nom') or ''}".strip()
 
 
+def _frasi(termini: list[str]) -> str:
+    return " OR ".join('"' + re.sub(r"[^\w\s\-]", " ", t).strip() + '"' for t in termini)
+
+
 async def in_corso(
-    fonti: ClienteFonti, chi: Chi, termini: list[str], dettagli: int = 6
+    fonti: ClienteFonti, chi: Chi, contesto: list[str], termini: list[str],
+    dettagli: int = 6
 ) -> list[Lavoro]:
-    frasi = " OR ".join('"' + re.sub(r"[^\w\s\-]", " ", t).strip() + '"' for t in termini)
+    gruppi = " AND ".join(f"resumes.\\*:({_frasi(g)})" for g in (contesto, termini) if g)
     elenco = await fonti.leggi(
         chi, "theses_fr", f"{BASE}/recherche/",
-        {"q": f"resumes.\\*:({frasi}) AND status:enCours", "debut": "0", "nombre": "20"},
+        {"q": f"{gruppi} AND status:enCours", "debut": "0", "nombre": "20"},
     )
     lavori = []
     for voce in elenco.dati["theses"][:dettagli]:

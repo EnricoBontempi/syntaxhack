@@ -1,5 +1,7 @@
 """Agente della fonte "tesi": OpenAlex e HAL insieme, più le tesi in corso di theses.fr."""
 
+from itertools import combinations
+
 from app.agenti.base import Strumenti, requisiti_attivi
 from app.agenti.fonte_comune import fondi, salva_stati
 from app.fonti import hal, theses_fr
@@ -8,6 +10,7 @@ from app.fonti.strumenti import Compito, Esito, esegui
 from app.modelli import Lavoro
 from app.unione.regole import unisci_doppioni
 
+TEMPO_THESES_FR = 60.0  # è un'aggiunta, e spesso è lenta
 ARCHIVI = ("openalex", "hal", "theses_fr")
 
 
@@ -30,19 +33,34 @@ async def cerca(s: Strumenti, ricerca_id: str) -> dict[str, str]:
         Compito(f"{r.id}|openalex|{o}", lambda r=r, o=o: openalex(r, o))
         for r in requisiti for o in ("rilevanza", "data")
     ]
+    centrali = [r for r in requisiti if r.tipo == "indispensabile"][:4]
+    compiti += [
+        Compito(
+            f"{a.id}|openalex|insieme|{b.id}",
+            lambda a=a, b=b: s.openalex.cerca(
+                chi, "tesi", a.contesto, a.termini, insieme=b.termini, quanti=50
+            ),
+        )
+        for a, b in combinations(centrali, 2)
+    ]
     compiti += [
         Compito(f"{r.id}|hal", lambda r=r: hal.cerca(s.fonti, chi, r.contesto, r.termini))
         for r in requisiti
     ]
     compiti += [
-        Compito(f"{r.id}|theses_fr", lambda r=r: theses_fr.in_corso(s.fonti, chi, r.termini))
+        Compito(
+            f"{r.id}|theses_fr",
+            lambda r=r: theses_fr.in_corso(s.fonti, chi, r.contesto, r.termini),
+            TEMPO_THESES_FR,
+        )
         for r in requisiti if r.tipo == "indispensabile"
     ]
     esiti = await esegui(compiti)
     lavori: dict[str, Lavoro] = {}
     for e in esiti:
         if e.stato == "ok":
-            fondi(lavori, e.valore, [e.id.split("|")[0]])
+            parti = e.id.split("|")
+            fondi(lavori, e.valore, [parti[0], *parti[3:]])
     tesi = unisci_doppioni(lavori.values())
     await s.db.salva(tesi)
     guasti = archivi_guasti(esiti)

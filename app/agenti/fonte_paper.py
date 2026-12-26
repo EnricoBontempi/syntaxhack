@@ -38,7 +38,9 @@ async def cerca(s: Strumenti, ricerca_id: str) -> dict[str, str]:
     compiti += [
         Compito(
             f"{a.id}|insieme|{b.id}",
-            lambda a=a, b=b: s.openalex.cerca(chi, "paper", a.termini, b.termini),
+            lambda a=a, b=b: s.openalex.cerca(
+                chi, "paper", a.contesto, a.termini, insieme=b.termini
+            ),
         )
         for a, b in combinations(centrali, 2)
     ]

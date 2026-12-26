@@ -10,16 +10,16 @@ from typing import Any
 import httpx
 import pytest
 
-for _nome in list(os.environ):
-    if _nome.endswith(("_API_KEY", "_AUTH_TOKEN", "_PASSWORD")):
-        del os.environ[_nome]
-
 from app.avvio import Sistema, costruisci
 from app.config import RADICE, Config
 from app.finto.copione import rispondi
 from app.finto.fonti import FontiFinte
 from app.llm.trasporti import Domanda, TrasportoFinto
 from app.modelli import Requisito
+
+for _nome in list(os.environ):
+    if _nome.endswith(("_API_KEY", "_AUTH_TOKEN", "_PASSWORD")):
+        del os.environ[_nome]
 
 ESEMPIO = (RADICE / "esempi/cfd_turbomachinery.md").read_text("utf-8")
 TITOLO, TESTO = ESEMPIO.split("\n", 1)

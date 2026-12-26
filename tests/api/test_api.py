@@ -67,7 +67,7 @@ def scelti(r):
 
 
 async def test_senza_password_non_si_vede_nulla(sito):
-    app, http = sito
+    _, http = sito
     for via in ("/api/ricerche", "/api/ricerche/x", "/api/ricerche/x/dossier",
                 "/api/ricerche/x/eventi", "/api/ricerche/x/escluse"):
         assert (await http.get(via)).status_code == 401, via
@@ -108,7 +108,7 @@ async def test_senza_password_il_server_non_parte(tmp_path):
 
 @pytest.mark.regola("R1", "R2", "R5")
 async def test_percorso_intero(sito):
-    app, http = sito
+    _, http = sito
     await entra(http)
     rid = await nuova(http)
     r = await aspetta(http, rid, {"da_confermare"})
@@ -134,7 +134,7 @@ async def test_percorso_intero(sito):
 
 @pytest.mark.regola("R4")
 async def test_un_requisito_vietato_aggiunto_a_mano(sito):
-    app, http = sito
+    _, http = sito
     await entra(http)
     rid = await nuova(http)
     r = await aspetta(http, rid, {"da_confermare"})
@@ -165,7 +165,7 @@ async def test_serve_un_indispensabile_verificabile(sito):
 
 
 async def test_i_requisiti_corretti_dall_utente_contano(sito):
-    app, http = sito
+    _, http = sito
     await entra(http)
     rid = await nuova(http)
     r = await aspetta(http, rid, {"da_confermare"})
@@ -283,7 +283,7 @@ async def test_chi_e_rimosso_sparisce_ovunque(sito):
 
 
 async def test_job_description_vaga_o_in_un_altra_lingua(sito):
-    app, http = sito
+    _, http = sito
     await entra(http)
     rid = await nuova(http, testo="We want a great person who loves challenges. " * 3)
     r = await aspetta(http, rid, {"non_partita"})

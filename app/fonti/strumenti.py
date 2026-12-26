@@ -14,6 +14,7 @@ TEMPO_MASSIMO = 240.0  # comprende le riprove e l'attesa del turno
 class Compito:
     id: str
     lavoro: Callable[[], Awaitable[Any]]
+    tempo: float | None = None  # più corto per le fonti che non devono far aspettare le altre
 
 
 @dataclass(frozen=True)
@@ -26,7 +27,7 @@ class Esito:
 
 async def _uno(compito: Compito, tempo: float) -> Esito:
     try:
-        async with asyncio.timeout(tempo):
+        async with asyncio.timeout(compito.tempo or tempo):
             return Esito(compito.id, "ok", await compito.lavoro())
     except NonCercato as errore:
         return Esito(compito.id, "non_cercato", motivo=str(errore))
