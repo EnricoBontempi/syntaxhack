@@ -24,3 +24,9 @@ class StatoPersona(TypedDict, total=False):
     giro: int
     aperte: int
     persone: Annotated[dict[str, dict[str, Any]], unisci_record]
+
+
+class UscitaPersona(TypedDict, total=False):
+    """Il sottografo restituisce solo questo: molte persone finiscono nello stesso passo."""
+
+    persone: Annotated[dict[str, dict[str, Any]], unisci_record]

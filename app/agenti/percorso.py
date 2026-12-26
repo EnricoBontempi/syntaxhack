@@ -54,9 +54,8 @@ def prova_storia(f: Fascicolo, lavoro: Lavoro) -> Prova:
     """La riga di affiliazione se c'è, altrimenti il titolo: entrambi stanno nella fonte."""
     scritte = [a for a in f.firma(lavoro).affiliazioni if a.strip()]
     if lavoro.fonte == "tesi":
-        return crea_prova(
-            f.persona, lavoro, scritte[0] if scritte else lavoro.titolo, None, "dati_tesi"
-        )
+        # Che la tesi esista, e quando, lo mostra la sua scheda: il titolo con la data.
+        return crea_prova(f.persona, lavoro, lavoro.titolo, None, "dati_tesi")
     campo = "affiliazione" if scritte else "riassunto"
     return crea_prova(f.persona, lavoro, scritte[0] if scritte else lavoro.titolo, None, campo)
 

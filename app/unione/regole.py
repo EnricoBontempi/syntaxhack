@@ -14,7 +14,7 @@ from typing import Literal
 from app.ids import id_stabile
 from app.modelli import Autore, Indizio, Lavoro, PeriodoEnte, Persona, Unione
 from app.testi import normalizza
-from app.unione.nomi import compatibili, per_esteso, scomponi
+from app.unione.nomi import compatibili, da_mostrare, per_esteso, scomponi
 
 FORTI = {"ente", "coautori_o_relatore"}
 LAVORI_PER_CHI_NON_E_PRIMO = 3
@@ -129,18 +129,18 @@ def profili_da(lavori: Iterable[Lavoro], forzati: Iterable[str] = ()) -> list[Pr
     principali: set[str] = set(forzati)
     for x in sorted(lavori, key=lambda x: x.id):
         if x.fonte == "tesi":
-            tesi.append(Profilo(f"tesi:{x.id}", x.autori[0].nome, "tesi", {x.id: x}, {x.id: 0}))
+            nome = da_mostrare([x.autori[0].nome])
+            tesi.append(Profilo(f"tesi:{x.id}", nome, "tesi", {x.id: x}, {x.id: 0}))
             continue
         for i, a in enumerate(x.autori):
             if len(scomponi(a.nome).altri) == 0:
                 continue  # una parola sola non è un nome utilizzabile
             enti = "|".join(sorted(normalizza(e.nome) for e in a.enti))
             chiave = a.id_autore or f"nome:{normalizza(a.nome)}|{enti}"
-            p = paper.setdefault(chiave, Profilo(chiave, a.nome, "paper"))
+            p = paper.setdefault(chiave, Profilo(chiave, da_mostrare([a.nome]), "paper"))
             if x.id not in p.firme:
                 p.lavori[x.id], p.firme[x.id] = x, i
-            if len(a.nome) > len(p.nome):
-                p.nome = a.nome
+            p.nome = da_mostrare([p.nome, a.nome])
             if a.posizione == "primo" or a.corrispondente:
                 principali.add(chiave)
     tenuti = [
@@ -255,7 +255,7 @@ def confronta(a: Profilo, b: Profilo, tema_escluso: str = "") -> Confronto:
 
 def _fondi(gruppo: list[Profilo]) -> Profilo:
     capo = max(gruppo, key=lambda p: (len(p.lavori), p.id))
-    unito = Profilo(capo.id, max((p.nome for p in gruppo), key=len), capo.tipo)
+    unito = Profilo(capo.id, da_mostrare([p.nome for p in gruppo]), capo.tipo)
     for p in gruppo:
         unito.lavori |= p.lavori
         unito.firme |= p.firme

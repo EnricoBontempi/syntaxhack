@@ -8,7 +8,7 @@ from app.agenti import competenza, percorso, prove_nuove, risposte, scettico
 from app.agenti.base import Strumenti
 from app.agenti.esame import apri
 from app.agenti.giudizio import giudica
-from app.grafo.stato import StatoPersona
+from app.grafo.stato import StatoPersona, UscitaPersona
 from app.modelli import Prova, Richiesta
 
 MASSIMO_SCAMBI = 2
@@ -62,7 +62,7 @@ def grafo_persona(s: Strumenti) -> Any:
     def dopo_scettico(st: StatoPersona) -> str:
         return "prove_nuove" if st["aperte"] and st["giro"] <= MASSIMO_SCAMBI else "chiudi"
 
-    g = StateGraph(StatoPersona)
+    g = StateGraph(StatoPersona, output_schema=UscitaPersona)
     g.add_node("competenza", nodo_competenza)
     g.add_node("percorso", nodo_percorso)
     g.add_node("esaminati", lambda st: {})

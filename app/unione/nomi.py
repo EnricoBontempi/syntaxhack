@@ -22,6 +22,21 @@ def scomponi(nome: str) -> Nome:
     return Nome(parole[-1], tuple(parole[:-1])) if parole else Nome("", ())
 
 
+def da_mostrare(nomi: list[str]) -> str:
+    """La forma più completa, sempre "Nome Cognome": gli archivi a volte scrivono al contrario."""
+
+    def dritto(nome: str) -> str:
+        cognomi, _, nomi_ = nome.partition(",")
+        return f"{nomi_.strip()} {cognomi.strip()}".strip()
+
+    def pregio(nome: str) -> tuple[int, bool, bool, int, str]:
+        parole = [p for p in nome.replace(".", " ").split() if len(p) > 1]
+        accenti = normalizza(nome) != nome.lower().replace("-", " ").replace(".", "")
+        return (len(parole), not nome.isupper(), accenti, len(nome), nome)
+
+    return max((dritto(n) for n in nomi), key=pregio)
+
+
 def _coppie(a: Nome, b: Nome) -> list[tuple[str, str]] | None:
     """Abbina ogni parola del nome più corto a una del più lungo; None se una non trova posto."""
     corto, lungo = sorted((a.altri, b.altri), key=len)

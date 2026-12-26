@@ -39,7 +39,11 @@ def grafo_ricerca(s: Strumenti, checkpointer: Any = None) -> Any:
 
     async def nodo_conferma(st: StatoRicerca) -> dict[str, Any]:
         interrupt({"attesa": "conferma"})  # non fa nulla prima: il nodo si può ripetere
-        await passo(st["ricerca_id"], "fonti")
+        rid = st["ricerca_id"]
+        ricerca = await s.db.ricerca(rid)
+        if ricerca and ricerca["dati"].get("requisiti_cambiati"):
+            await requisiti.giudica_fonti(s, rid)  # i numeri devono valere per ciò che si cerca
+        await passo(rid, "fonti")
         return {"gruppo": 0}
 
     async def nodo_paper(st: StatoRicerca) -> dict[str, Any]:
